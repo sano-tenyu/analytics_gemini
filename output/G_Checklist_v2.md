@@ -34,3 +34,4 @@
 - [x] `.venv` 環境構築・`requirements.txt` 記録・契約ユニットテスト 10/10 合格
 - [x] G-Simulation 13シナリオ（S01〜S13）完了・`output/G_Simulation_Results_v1.md` 作成
 - [x] G-Data-Audit（`2026_train` 4テーブル SHA-256・球速除外・境界40,817球監査）完了・`output/G_Data_Audit_Report_v1.md` 作成
+- [x] G-Statistical-Analysis & G-DL-Analysis（`2026_train` 1,377評価試合・5シード）完了・`output/G_Empirical_Results_2026train_v1.md` 作成

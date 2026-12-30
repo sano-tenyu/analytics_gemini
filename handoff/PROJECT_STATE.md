@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-30`
-- **現在ブランチ**: `development_gemini_03`（`main` 保全、`analytics_test2` 未変更）
-- **現在工程**: `G-Data-Audit`（`2026_train` 1,705試合・列限定版監査）完了。`G-Statistical-Analysis` / `G-DL-Analysis` へ移行可能。
+- **現在ブランチ**: `development_gemini_04`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: `G-Statistical-Analysis & G-DL-Analysis (2026_train)` 完了。結果に対する流れは未支持、初球スイング行動のみ限定的関連。
 
 ---
 
@@ -14,11 +14,11 @@
 5. **G-Research-Management**（`handoff/` 恒久資料 6点整備）
 6. **G-Simulation**（`.venv` 構築、`src/g_sim/` 実装、ユニットテスト 10/10 合格、S01〜S13 検証完了 → `output/G_Simulation_Results_v1.md`）
 7. **G-Data-Audit**（`2026_train` 4テーブル 502,345投球/129,211 PAのSHA-256・球速除外・欠測・境界40,817球監査完了 → `output/G_Data_Audit_Report_v1.md`）
+8. **G-Statistical-Analysis & G-DL-Analysis (`2026_train`)**（参照328試合＋評価1,377試合・103,692 PAで `G-H01..H12` および5シード `M00/M02/M05/M06` + `D-07` 完了 → `output/G_Empirical_Results_2026train_v1.md`）
 
 ## 2. 未着手の工程
-- **G-Statistical-Analysis & G-DL-Analysis（次工程）**: `2026_train`（前方構築RE/LI・事前能力）を用いた `G-H01, H02, H05, H06, H08, H09, H12` および `G-DL-M00〜M06` / 潜在空間8項目検証
-- **G-Visualization**: V01〜V12可視化
-- **G-Validation / Integration-Final**: 未使用年度（2022–2025年候補）での独立再現・Codex統合
+- **G-Validation（独立再現・次工程候補）**: 未使用年度（2022–2025年候補、K-N1整備・承認後）での初球スイング行動変化および打球境界実験の独立検証
+- **G-Integration-Final**: Codex側（K-N0〜K-N8）との成果比較・相互監査・統合報告
 
 ## 3. 主要仮説・検討中の仮説
 - **最優先（High）**: `G-H01`（過剰持続性）、`G-H02`（予想外度 $Z-p$）、`G-H05`（投手交代波及）、`G-H06`（攻守交代波及）、`G-H08`（行動・結果分離）、`G-H09`（過剰反応 vs 合理的適応）、`G-H12`（結果ラベル vs 物理的質）、`G-H13`（DL潜在空間の同状態異履歴分離）
