@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-30`
-- **現在ブランチ**: `development_gemini_04`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: `G-Statistical-Analysis & G-DL-Analysis (2026_train)` 完了。結果に対する流れは未支持、初球スイング行動のみ限定的関連。
+- **現在ブランチ**: `development_gemini_07`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: `G-Correction-Final`（2,000反復合成較正・ESS/必要試合数・`G-H06/H08` 確定推定・`G-Validation` 事前登録案）完了。`G-Validation` は Codex 側 K-N4-Correction・第三者再監査完了まで保留。
 
 ---
 
@@ -15,7 +15,9 @@
 6. **G-Simulation**（`.venv` 構築、`src/g_sim/` 実装、ユニットテスト 10/10 合格、S01〜S13 検証完了 → `output/G_Simulation_Results_v1.md`）
 7. **G-Data-Audit**（`2026_train` 4テーブル 502,345投球/129,211 PAのSHA-256・球速除外・欠測・境界40,817球監査完了 → `output/G_Data_Audit_Report_v1.md`）
 8. **G-Statistical-Analysis & G-DL-Analysis (`2026_train`)**（参照328試合＋評価1,377試合・103,692 PAで `G-H01..H12` および5シード `M00/M02/M05/M06` + `D-07` 完了 → `output/G_Empirical_Results_2026train_v1.md`）
-9. **Codex統合比較資料（`handoffs/gemini` 提出案）**（`output/G_Handoff_Submission_20261230_v1.md` および `output/G_Codex_Comparison_Table_20261230_v1.csv` 作成完了）
+9. **Codex統合比較資料（`handoffs/gemini` 提出案 v1/v2）**（`output/G_Handoff_Submission_20261230_v1.md`, `v2.md`, `G_Codex_Comparison_Table_20261230_v1.csv`）
+10. **G-H12 カウント完全層別精査**（`output/G_H12_CountMatched_Report_v1.md`）
+11. **G-Correction**（前方拡大窓 DML、半イニング円環置換、非Pad限定 `M06`、BH-FDR、初球スイング品質監査、MC較正、5シードCKA、`G-H12` MDE訂正 → `output/G_Correction_Audit_Report_v1.md`, `output/G_Checklist_v3.md`）
 
 ## 2. 未着手の工程
 - **G-Validation（独立再現・次工程候補）**: 未使用年度（2022–2025年候補、K-N1整備・承認後）での初球スイング行動変化および打球境界実験の独立検証

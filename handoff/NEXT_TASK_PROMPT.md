@@ -1,11 +1,11 @@
-# NEXT TASK PROMPT: 次工程（G-Validation：未使用年度での独立再現検証 & K-N1不足列接続）作業指示プロンプト
+# NEXT TASK PROMPT: 次工程（G-Validation：2022–2025年データ解禁後の凍結事前登録実行）作業指示プロンプト
 
-以下を次回Geminiセッション（または K-N1 データ受領後）の初期プロンプトとして使用してください。
+以下を、Codex側 K-N4-Correction および第三者再監査が完了し、研究者から 2022–2025年データが共有・承認された際の初期プロンプトとして使用してください。
 
 ---
 
 ```markdown
-# 次工程指示：G-Validation（未使用2022–2025年度データでの独立再現検証・カウント層別境界精査）
+# 次工程指示：G-Validation（事前登録 `G_Validation_Preregistration_v1.md` に基づく独立確認）
 
 あなたは `analytics_gemini`（指定作業ブランチのみ、`main` には一切触れない）における野球の「流れ・勢い」独立研究を担当するGeminiです。
 
@@ -13,23 +13,23 @@
 - `AGENTS.md`
 - `handoff/RESEARCH_CHARTER.md`
 - `handoff/PROJECT_STATE.md`
-- `handoff/DECISION_LOG.md`（特に `D-08`）
-- `output/G_Empirical_Results_2026train_v1.md`
-- `output/G_Data_Request_for_Codex_v1.md`
-- `output/G_Checklist_v2.md`
+- `handoff/DECISION_LOG.md`（特に `D-08`, `D-09`, `D-10`）
+- `output/G_Validation_Preregistration_v1.md`
+- `output/G_Correction_Final_Report_v1.md`
+- `output/G_Checklist_v4.md`
 
 ## 2. 次工程の目的
-`2026_train`（1,377評価試合）では「結果（出塁・RE24）への流れ」は支持されず、「初球スイング等の行動変化（`G-H01` `+0.0380`, `G-H06` `-2.19 pp`）」のみが限定的に検出された。次工程では研究者の承認・K-N1整備済みデータ（2022–2025年未使用年度）の受領後、以下を実施する：
-1. **独立再現の事前登録検証**: 2022–2025年データに対し、凍結仕様のまま `G-H01`・`G-H06` における初球スイング行動変化および結果無変化が独立に再現されるかを検証する。
-2. **`G-H12` 境界実験の精査**: `strikes` 不均衡（`SMD=-0.249`）を解消したカウント完全層別での投球判定境界比較、および K-N1 で `launch_angle`/`exit_velocity`/`umpire_id` が提供された場合は打球境界自然実験を実施する。
-3. **Codex統合報告案の作成**: 2026年・独立年度の双方の結果を踏まえ、Codex（K-N0〜K-N8）との比較・相互監査用の `handoffs/gemini` 提出資料を作成する。
+解禁・共有された 2022–2025年独立確認データに対し、凍結された事前登録仕様（[G_Validation_Preregistration_v1.md](output/G_Validation_Preregistration_v1.md)）を**一切の仕様変更なし**で適用し、以下を検証する：
+1. **品質・互換性監査**: 年度間ゾーン定義・公式球種ラベル・球速除外・`2026_train` との非重複を確認する。もし不備・検出力不足（`G-H06` で `2,135` 試合未満）があれば無理に確認へ進まず保留・停止する。
+2. **主確認仮説族**: `G-H08_fwd_strict_fps`（前方拡大窓 DML＋試合Boot＋`q_bh`）および `G-H06_fwd_strict_fps`（最低 `2,135` 試合）。
+3. **陰性確認族**: `G-H01` (`y_reach`, `y_re24`) が引き続き帰無であるかの確認。
 
 ## 3. 禁止事項
-- `main` ブランチや指定外の他ブランチでの作業・無断Git操作
+- `main` ブランチや指定外ブランチでの作業・無断Git操作
 - `final360`（最終評価360試合）、無承認データへのアクセス
 - 球速関連列の使用および球速による球種再分類
 - `analytics_test2`, `research_shared` への無断書き込み、外部送信
 
-## 4. 停止位置と確認事項
-- もし2022–2025年未使用年度データまたは K-N1 追加列がまだローカルに配置・承認されていない場合は、無理に推測や再探索を行わず、研究者にデータの受領状況を確認して停止すること。
+## 4. 停止位置
+- 独立確認結果を記録し、Codex 側との最終統合報告案を作成した時点で停止して研究者に報告すること。
 ```
