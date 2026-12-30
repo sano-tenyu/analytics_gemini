@@ -1,0 +1,120 @@
+{
+  "mc_calibration_2000rep": {
+    "S01_null_120g": {
+      "n_rep": 2000,
+      "n_eval_games": 60,
+      "fpr_or_power_boot_alpha05": 0.0625,
+      "fpr_or_power_perm_alpha05": 0.0,
+      "ci95_coverage_of_zero": 0.9375,
+      "mean_theta": 0.0011693049827228871,
+      "empirical_sd_theta": 0.03156074295195995,
+      "mean_boot_se": 0.03149886633596125
+    },
+    "S01_null_600g": {
+      "n_rep": 2000,
+      "n_eval_games": 300,
+      "fpr_or_power_boot_alpha05": 0.0635,
+      "fpr_or_power_perm_alpha05": 0.0,
+      "ci95_coverage_of_zero": 0.9365,
+      "mean_theta": 0.00039347972631340397,
+      "empirical_sd_theta": 0.014070741045936115,
+      "mean_boot_se": 0.01429284374492536
+    },
+    "S09_dayform_120g": {
+      "n_rep": 2000,
+      "n_eval_games": 60,
+      "fpr_or_power_boot_alpha05": 1.0,
+      "fpr_or_power_perm_alpha05": 0.0,
+      "ci95_coverage_of_zero": 0.0,
+      "mean_theta": 0.7336259923624324,
+      "empirical_sd_theta": 0.0392917183685861,
+      "mean_boot_se": 0.038343579150952635
+    },
+    "S10_fatigue_120g": {
+      "n_rep": 2000,
+      "n_eval_games": 60,
+      "fpr_or_power_boot_alpha05": 0.064,
+      "fpr_or_power_perm_alpha05": 0.0,
+      "ci95_coverage_of_zero": 0.936,
+      "mean_theta": 0.00045808118259888273,
+      "empirical_sd_theta": 0.032360184973495416,
+      "mean_boot_se": 0.03153464681272282
+    },
+    "S02_short_true_120g": {
+      "n_rep": 2000,
+      "n_eval_games": 60,
+      "fpr_or_power_boot_alpha05": 0.89,
+      "fpr_or_power_perm_alpha05": 0.0,
+      "ci95_coverage_of_zero": 0.11,
+      "mean_theta": 0.10115553406351822,
+      "empirical_sd_theta": 0.03134326488008593,
+      "mean_boot_se": 0.030676604347744562
+    },
+    "S02_short_true_600g": {
+      "n_rep": 2000,
+      "n_eval_games": 300,
+      "fpr_or_power_boot_alpha05": 1.0,
+      "fpr_or_power_perm_alpha05": 0.0,
+      "ci95_coverage_of_zero": 0.0,
+      "mean_theta": 0.09953803554131563,
+      "empirical_sd_theta": 0.01380011129763547,
+      "mean_boot_se": 0.013853920360330917
+    }
+  },
+  "ess_and_required_games": {
+    "ess_y_reach": {
+      "n_obs": 103692,
+      "n_games": 1377,
+      "icc_game": 0.0017912827338007228,
+      "deff": 1.1330973804711844,
+      "ess": 91511.99339714383
+    },
+    "ess_y_re24": {
+      "n_obs": 103692,
+      "n_games": 1377,
+      "icc_game": 0.0006565869897287703,
+      "deff": 1.0487862729514155,
+      "ess": 98868.57091311633
+    },
+    "ess_a_first_pitch_swing": {
+      "n_obs": 103692,
+      "n_games": 1377,
+      "icc_game": 0.0027567487430647623,
+      "deff": 1.204834239394823,
+      "ess": 86063.29120600318
+    },
+    "required_games_80pct_power": {
+      "G-H01_y_reach_delta_0.015": 456,
+      "G-H06_fps_delta_0.020": 2135,
+      "G-H08_fps_delta_0.015": 485,
+      "G-H12_3_2_y_reach_delta_0.050": 8479,
+      "G-H12_3_2_y_reach_delta_0.030": 23551
+    }
+  },
+  "gh06_gh08_corrected": {
+    "G-H06_fwd_strict_fps": {
+      "exposure_unit": "Half-inning (RISP 0-run escape vs normal 0-run)",
+      "n_obs": 12496,
+      "n_games": 1032,
+      "adj_diff": -0.025339205291061286,
+      "boot_ci95": [
+        -0.044038375794434474,
+        -0.007663987253639728
+      ],
+      "p_boot": 0.006318868239010067,
+      "q_bh_7tests": 0.022116038836535235
+    },
+    "G-H08_fwd_strict_fps": {
+      "exposure_unit": "Completed PA (past 3-PA RE24 mean within half-inning)",
+      "n_obs": 58770,
+      "n_games": 1032,
+      "fwd_dml_theta": 0.03505128260294116,
+      "boot_ci95": [
+        0.016452737872915665,
+        0.055621341584898704
+      ],
+      "p_boot": 0.00030954368385582853,
+      "q_bh_7tests": 0.0021668057869907997
+    }
+  }
+}
