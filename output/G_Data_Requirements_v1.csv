@@ -1,0 +1,24 @@
+column_group,column_name,role,granularity,required_by,provenance_rule,velocity_exclusion_check,kn1_expected_status,missing_or_censoring_rule
+ID_Order,game_pk,識別・分割・クラスタキー,試合/イベント,All (G-H01..14 / DL / Vector),MLB公式試合ID,OK(球速非依存),K-N1で整備予定,欠損不可
+ID_Order,event_order,厳密イベント時系列キー,公式イベント,All (リーク防止・系列構築),公式PBP順序番号(無投球含む),OK(球速非依存),K-N1監査対象,at_bat_number単独使用禁止
+ID_Order,at_bat_number; pitch_number,打席・投球番号,PA / 実投球,All,公式PBP/Statcast照合済,OK(球速非依存),K-N1で整備予定,無投球イベントはNA扱い
+ID_Order,inning; inning_topbot; half_inning_id,回・表裏・半回識別,イベント/半回,All (G-H06 / DL区切りトークン),公式PBP,OK(球速非依存),K-N1で整備予定,欠損不可
+ID_Order,pitcher_id; batter_id; team_offense; team_defense,主体・チーム識別,イベント/PA,All (G-H05..07 / 固定効果),公式MLB選手ID,OK(球速非依存),K-N1で整備予定,交代時は交代前/後を厳密分離
+ID_Order,event_timestamp_utc,イベント間経過時間計算,イベント,DL時系列・Hawkes (G-H04),公式タイムスタンプ(負ギャップ除外),OK(球速非依存),K-R3-7で5件負時間あり・要監査,負ギャップ・欠損はフラグ管理(0埋め禁止)
+State_S,outs_pre; runner_bitmask_pre; score_diff_pre,イベント直前状態S-,イベント/PA,All (CEM / DML / DL入力),直前確定値のみ(S+と分離),OK(球速非依存),K-N1で整備予定,終了・交代と0を混同しない
+State_S,balls_pre; strikes_pre; lineup_slot,カウント・打順位置,実投球/PA,DL / 離散選択 (G-H08/09),直前確定値のみ,OK(球速非依存),K-N1で整備予定,実投球のみ適用
+State_S,RE_pre; WE_pre; LI_pre,事前価値・重要度指標,イベント/PA,G-H02; G-H03; DL,算出元(参照期間)を明記・K-N2前方構築,OK(球速非依存),K-N2で前方構築予定(提供WEは不透明),未来fold情報混入禁止
+Ability_Load_X,prior_batter_stats; prior_pitcher_stats,試合日以前ローリング能力,選手×試合,All (交絡統制),当該試合日以前のみ(未来情報遮断),OK(球速非依存指標のみ使用),K-N2で構築予定,新規選手は最小縮小(Shrinkage)＋欠損フラグ
+Ability_Load_X,pitcher_role; pitch_count_in_app; bf_in_app; tto,役割・登板内負荷,登板/PA,All (疲労A3統制),登板開始〜直前までの累積のみ,OK(球速代替負荷),K-N1/N2で構築予定,登板全体の最終球数は使用禁止
+Ability_Load_X,days_rest; back_to_back_flag,登板間隔・連投負荷,登板,G-H05; G-H10; DL,試合日以前の公式登板履歴,OK(球速非依存),K-N1追加確認要,先発/救援別の欠損フラグ
+Ability_Load_X,stand; p_throws; park_id,左右相性・球場環境,PA/試合,All (A8環境統制),公式試合情報,OK(球速非依存),K-N1で整備予定,欠損不可
+History_H,re24_delta; wpa_delta; event_outcome_cat,確定イベント結果履歴,完了PA/イベント,All (G-H01..14 / DL),直前確定イベントのみから窓構築,OK(球速非依存),K-N1/N2で構築予定,未完了・無投球除外
+History_H,expected_prob_p; surprise_z_minus_p,前方較正確率と予想外度,完了PA/境界投球,G-H02; G-H12; DL,事前期待モデル(当該イベント前),OK(球速非依存),K-N2/Gemini側で前方構築要,較正誤差とデータ分割を厳密管理
+Action_A,pitch_zone_in_flag; plate_x; plate_z,投球コース・ゾーン判定,適格実投球,2026以前/以降の座標・ゾーン定義監査済,OK(球速非依存),K-N1で年度差監査要(ABS等),無投球・座標欠損はNA(0埋め禁止)
+Action_A,provider_pitch_type,公式球種ラベル(監査済),適格実投球,G-H07; G-H08; G-H09; DL,提供元ラベル来歴・年度差監査済のみ,OK(球速による自前再分類は禁止),K-N1で来歴監査要,ラベルなし感度分析も併用
+Action_A,first_pitch_swing; swing_flag; chase_flag,打者スイング・チェイス行動,適格実投球/初球,G-H07..09; DL,適格機会(初球/ボール球)を分母とする,OK(球速非依存),K-N1で整備予定,機会なし(分母0)はNA
+Outcome_Y,y_reach; y_strikeout; y_hit; y_hr; y_re24_resid,完了PA結果および期待残差,適格完了PA,All,純粋完了PAのみ(交代混入除外),OK(球速非依存),K-N1で整備予定,途中交代・試合終了は打ち切りフラグ
+Boundary_Meta,launch_angle; exit_velocity; xba_proxy,打球境界の物理的質,インプレー完了PA,G-H12 (結果ラベル vs 物理的質),球速ではないが利用可否・年度差を事前監査,K-N1で提供可否・年度差確認要,打球質のみ・投球速度は一切含めない
+Boundary_Meta,umpire_id; call_type,球審ID・見逃し判定境界,見逃し投球,G-H12 (判定境界プラセボ),公式PBP・投球座標,OK(球速非依存),K-N1追加要求項目,2026年制度変更(ABS有無)を監査
+Censoring_Meta,censoring_reason; is_pitcher_change; is_inning_end,打ち切り・交代理由フラグ,PA/登板/半回,All (IPCW / ゼロ代入禁止),公式PBP照合済,OK(球速非依存),K-N1で整備予定,0代入せず理由別に分類
+Prohibited,release_speed; effective_speed; spin_rate_if_speed_derived,球速および球速派生列,全面禁止,使用不可,除外対象(混入時はテスト失格),K-N1でも除外契約,物理分離・スキーマ検査で強制遮断
