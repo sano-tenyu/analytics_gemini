@@ -1,0 +1,7 @@
+{
+ "initial_stage": "design",
+ "allow_real_inputs": false,
+ "allowed_dummy_fields": ["event_id", "game_pk", "outs", "runner_state", "observed"],
+ "forbidden_parts": ["test", "final", "holdout", "validation", ".git"],
+ "network": false
+}
