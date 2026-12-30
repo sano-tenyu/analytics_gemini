@@ -2,7 +2,7 @@
 
 - **最終更新日**: `2026-12-30`
 - **現在ブランチ**: `development_gemini_01`（`main` 保全、`analytics_test2` 未変更）
-- **現在工程**: `G-Integration / G-Design-Revision / G-DL-Design / G-Vector-Design / G-Feasibility-Plan / G-Research-Management` 完了（設計・照合フェーズ終了、実データ未使用）
+- **現在工程**: `G-Simulation`（13シナリオ合成検証）完了。実データ利用前のパイプライン・契約テスト合格。
 
 ---
 
@@ -12,10 +12,10 @@
 3. **G-Design-Revision**（手法10種の理論評価、9交絡源と限界明記、仮説・設計 v2化）
 4. **G-DL / Vector / Feasibility Design**（DL設計、モデル比較計画 `M00〜M07`、潜在空間・可視化設計、環境確認、データ要求書、13シナリオ合成計画）
 5. **G-Research-Management**（`handoff/` 恒久資料 6点整備）
+6. **G-Simulation**（`.venv` 構築、`src/g_sim/` 実装、ユニットテスト 10/10 合格、S01〜S13 検証完了 → `output/G_Simulation_Results_v1.md`）
 
 ## 2. 未着手の工程
-- **G-Simulation**: 合成データ13シナリオの実装・検証（次工程）
-- **G-Data-Audit**: K-N1データ受領後の監査・球速除外・年度差確認
+- **G-Data-Audit（次工程）**: K-N1データ（`train_1705` 列限定版）受領後の監査・球速除外・年度差確認
 - **G-Statistical-Analysis**: `G-H01`〜`G-H12` の実証
 - **G-DL-Analysis / Vector-Analysis / Visualization**: DL学習・潜在空間定量評価・V01〜V12可視化
 - **G-Validation / Integration-Final**: 未使用年度での独立再現・Codex統合
@@ -26,14 +26,17 @@
 
 ## 4. 使用可能なデータと未解決事項
 - **現在使用可能**: 仕様資料、ダミーCSV契約（`tests/test_input_contract.py`）、`research_shared/stage2` 集計・報告。
-- **承認待ち・未解決**:
-  1. `analytics_gemini/.venv` への PyTorch (MPS) 等パッケージ導入承認
-  2. `train_1705`（K-N1列限定版）の実データ利用承認
-  3. 2022–2025年未使用年度の独立確認用データとしての互換性・利用承認
-  4. `exit_velocity` / `launch_angle`（打球質）および `umpire_id` のK-N1提供可否
+- **研究者承認済み（2026-12-30）**:
+  1. `analytics_gemini/.venv` への PyTorch (MPS) / LightGBM 等パッケージ導入（許可済・今後自律実行可）
+  2. Codex（K-N1）へのデータ要求仕様（[G_Data_Request_for_Codex_v1.md](../output/G_Data_Request_for_Codex_v1.md)）の共有（許可済）
+  3. G-Simulation 完了後の `train_1705`（K-N1列限定版）を用いたデータ監査・実証（許可済）
+- **未解決・確認待ち**:
+  1. 2022–2025年未使用年度の独立確認用データとしての互換性・利用履歴（K-N1監査待ち）
+  2. `exit_velocity` / `launch_angle`（打球質）および `umpire_id` のK-N1提供可否
+  3. Gitコミット／プッシュ等の操作（引き続き研究者判断）
 
 ## 5. 次工程への着手条件
-- 合成データ検証（G-Simulation）自体は実データ不要。ただし PyTorch を用いた DL パイプラインの合成テストまで行う場合は、研究者の `.venv` パッケージ導入承認が必要（NumPy/scikit-learn のみの統計・線形テストは現環境でも実行可能）。
+- 合成データ検証（G-Simulation）は即時着手可能（PyTorch導入を含む `.venv` 構築も許可済み）。
 
 ## 6. 重要成果物パス
 - 初期設計（保全）: `output/G_*_20261230_v1.md`
