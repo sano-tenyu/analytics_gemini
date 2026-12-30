@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-30`
-- **現在ブランチ**: `development_gemini_07`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: `G-Correction-Final`（2,000反復合成較正・ESS/必要試合数・`G-H06/H08` 確定推定・`G-Validation` 事前登録案）完了。`G-Validation` は Codex 側 K-N4-Correction・第三者再監査完了まで保留。
+- **現在ブランチ**: `development_gemini_08`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: `G-Review-Integration (1〜7)` 完了。`G-Validation` は Codex `K-N4-Correction`・第三者再監査（`K-Review-Reaudit`）および研究者による2022–2025年解禁判断まで保留。
 
 ---
 
