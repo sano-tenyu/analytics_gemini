@@ -15,6 +15,7 @@
 6. **G-Simulation**（`.venv` 構築、`src/g_sim/` 実装、ユニットテスト 10/10 合格、S01〜S13 検証完了 → `output/G_Simulation_Results_v1.md`）
 7. **G-Data-Audit**（`2026_train` 4テーブル 502,345投球/129,211 PAのSHA-256・球速除外・欠測・境界40,817球監査完了 → `output/G_Data_Audit_Report_v1.md`）
 8. **G-Statistical-Analysis & G-DL-Analysis (`2026_train`)**（参照328試合＋評価1,377試合・103,692 PAで `G-H01..H12` および5シード `M00/M02/M05/M06` + `D-07` 完了 → `output/G_Empirical_Results_2026train_v1.md`）
+9. **Codex統合比較資料（`handoffs/gemini` 提出案）**（`output/G_Handoff_Submission_20261230_v1.md` および `output/G_Codex_Comparison_Table_20261230_v1.csv` 作成完了）
 
 ## 2. 未着手の工程
 - **G-Validation（独立再現・次工程候補）**: 未使用年度（2022–2025年候補、K-N1整備・承認後）での初球スイング行動変化および打球境界実験の独立検証
