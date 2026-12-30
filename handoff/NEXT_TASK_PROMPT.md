@@ -1,44 +1,47 @@
-# NEXT TASK PROMPT: 次工程（G-Data-Audit：K-N1データ監査と共通基盤整備）作業指示プロンプト
+# NEXT TASK PROMPT: 次工程（G-Statistical-Analysis & G-DL-Analysis on `2026_train`）作業指示プロンプト
 
 以下を次回Geminiセッションの初期プロンプトとして使用してください。
 
 ---
 
 ```markdown
-# 次工程指示：G-Data-Audit（train_1705 列限定データの品質・来歴・リーク・球速除外監査）
+# 次工程指示：G-Statistical-Analysis & G-DL-Analysis（`2026_train` での実証検証）
 
-あなたは `analytics_gemini`（ブランチ `development_gemini_02` 以降）における野球の「流れ・勢い」独立研究を担当するGeminiです。
-まず以下の引継ぎ資料と前工程の結果を読み込み、現在の研究状態と制約を把握してください。
+あなたは `analytics_gemini`（指定作業ブランチ `development_gemini_03` 以降、`main` には一切触れない）における野球の「流れ・勢い」独立研究を担当するGeminiです。
 
 ## 1. 最初に参照する資料
 - `AGENTS.md`
 - `handoff/RESEARCH_CHARTER.md`
 - `handoff/PROJECT_STATE.md`
-- `handoff/RESEARCH_WORKFLOW.md`
-- `handoff/DECISION_LOG.md`
-- `handoff/DATA_ACCESS_AND_SPLIT.md`
+- `handoff/DECISION_LOG.md`（特に `D-02`, `D-03`, `D-06`, `D-07`）
+- `output/G_Data_Audit_Report_v1.md`
 - `output/G_Simulation_Results_v1.md`
-- `output/G_Data_Requirements_v1.csv`
-- `output/G_Data_Request_for_Codex_v1.md`
+- `output/G_Analysis_Design_v2.md`
+- `output/G_Model_Comparison_Plan_v1.md`
+- `output/G_Vector_Space_Design_v1.md`
 - `output/G_Checklist_v2.md`
 
 ## 2. 次工程の目的
-研究者承認済みの `train_1705`（K-N1列限定版ローカルファイル）の所在・受領状況を確認し、実モデル学習・仮説検定に進む前に以下を徹底監査すること：
-1. **データ契約・球速除外監査**: `src/g_sim/contract.py` を拡張し、実データスキーマに対して `release_speed` 等球速関連列・由来不明列がゼロであること、および `final360`・`val_364` 個票・2022–2025年度が混入していないことを自動検査する。
-2. **公式 `event_order`・境界・欠測監査**: 無投球イベント、交代、イニング終了が `0` 埋めされていないか、経過時間負ギャップの有無、2026年のゾーン定義・公式球種ラベルの来歴差を監査する。
-3. **比較可能性（Common Support / Positivity）の事前集計**: `G-H01`〜`G-H12`（特に境界プラセボ `G-H12` とクロスアクター `G-H05/06`）について、結果変数 $Y$ を見ない状態で、状態セル別のサンプル数・ESS・共変量バランスを確認する。
+監査合格済みの `research_shared/data_local/2026_train/`（1,705試合・502,345投球）を用い、以下を実施すること：
+1. **前方特徴量基盤の構築**: `2026_train` の序盤参照期間（例：最初の328試合）を固定参照として `RE_pre`・経験的 `LI_pre`・ローリング事前能力 $X_t$（試合日以前のみ）を構築し、以降の `1,377` 試合（または時系列分割）を解析対象とする（リーク完全遮断）。`pitcher_change_mid_pa`（35件）と座標欠測（1,891行）は0埋めせず明示除外する。
+2. **統計・因果トラック（`G-H01, H02, H05, H06, H08, H09, H12`）の実証**:
+   - **最優先**: `G-H12`（投球判定境界 40,817球における共変量バランス確認後の `ball` vs `called_strike` 後続行動・結果比較）、`G-H05`（`table_01` 投手交代境界波及）、`G-H06`（攻守交代を跨ぐ半回波及）。
+   - `G-H01` / `G-H02` / `G-H08` / `G-H09`: DML + 試合内置換検定、行動 $A$（初球Swing・Zone率・球種選択）と結果 $Y$ の分離。
+3. **DL・潜在ベクトルトラック（`G-DL-M00〜M06`, `G-H13`, `G-H14`）の実証**:
+   - `M00` (HistGB), `M02` (収束させた S+X MLP), `M05` (GRU / Causal Transformer), `M06` (順序シャッフル対照) を同一 `game_pk` GroupKFold で比較（最低5シード）。
+   - `D-07` ルールに従い、潜在ベクトルの Linear Probe ($S_t^-$ 除去) と、**`M06` 帰無群との $R$ 差分および未来残差への寄与**を検証する。
 
 ## 3. 禁止事項
-- `final360`（最終評価360試合）、`val_364` 個票、無承認の2022–2025年度データへのアクセス
+- `main` ブランチや指定外の他ブランチでの作業・無断Git操作
+- `final360`、`val_364` 個票、無承認の2022–2025年度へのアクセス
 - 球速関連列の使用および球速による球種再分類
-- `analytics_test2`, `research_shared`, `main` への書き込み、無断Git操作（commit/push/branch変更等）
-- 外部ネットワーク送信
+- `analytics_test2`, `research_shared` への書き込み、外部送信
 
 ## 4. 必要な成果物・完了条件
-- 実データ監査スクリプト（`scripts/audit_train_1705.py`）と拡張契約テスト（`tests/`）の合格
-- データ監査レポート（`output/G_Data_Audit_Report_v1.md`）
-- `handoff/PROJECT_STATE.md`, `output/G_Checklist_v2.md`, `handoff/NEXT_TASK_PROMPT.md` の最新化
+- 解析スクリプト（`src/`, `scripts/`）とリーク・契約テスト（`tests/`）の合格
+- 統計・DL実証結果レポート（`output/G_Empirical_Results_2026train_v1.md`：正・負・微小差・判定不能を対称に記録）
+- `handoff/PROJECT_STATE.md`, `handoff/DECISION_LOG.md`, `output/G_Checklist_v2.md`, `handoff/NEXT_TASK_PROMPT.md` の最新化
 
 ## 5. 停止位置
-- 監査レポートを出力し、もし重大なデータ不備やK-N1未提供（ローカルファイル未配置）があれば研究者に報告して停止する。監査がすべて合格した場合は、`G-Statistical-Analysis` / `G-DL-Analysis` へ進むための次工程プロンプトと開始報告を提示する。
+- `2026_train` での実証結果を報告し、独立確認（2022–2025年候補のK-N1整備・承認）または可視化（`G-Visualization`）へ進む判断を研究者に提示した時点で停止する。
 ```

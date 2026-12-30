@@ -1,0 +1,156 @@
+{
+  "tables": {
+    "00": {
+      "rows_expected": 502345,
+      "rows_actual": 502345,
+      "rows_match": true,
+      "games_expected": 1705,
+      "games_actual": 1705,
+      "games_match": true,
+      "sha256_match": true,
+      "columns": [
+        "game_pk",
+        "game_date",
+        "at_bat_number",
+        "pitch_number",
+        "inning",
+        "inning_topbot",
+        "batter",
+        "pitcher",
+        "events",
+        "description",
+        "balls",
+        "strikes",
+        "plate_x",
+        "plate_z",
+        "sz_top",
+        "sz_bot",
+        "pitch_type",
+        "stand",
+        "p_throws",
+        "home_team",
+        "away_team",
+        "on_1b",
+        "on_2b",
+        "on_3b",
+        "outs_when_up",
+        "home_score",
+        "away_score",
+        "post_home_score",
+        "post_away_score"
+      ],
+      "missing_counts": {
+        "events": 373134,
+        "plate_x": 1891,
+        "plate_z": 1891,
+        "sz_top": 1891,
+        "sz_bot": 1891,
+        "pitch_type": 1891,
+        "on_1b": 346126,
+        "on_2b": 405998,
+        "on_3b": 453326
+      }
+    },
+    "01": {
+      "rows_expected": 11064,
+      "rows_actual": 11064,
+      "rows_match": true,
+      "games_expected": 1705,
+      "games_actual": 1705,
+      "games_match": true,
+      "sha256_match": true,
+      "columns": [
+        "game_pk",
+        "event_id",
+        "at_bat_number",
+        "event_order",
+        "event_type",
+        "pitcher_before",
+        "pitcher_after",
+        "pitcher_change_mid_pa",
+        "at_half_start",
+        "confirmed_flag"
+      ],
+      "missing_counts": {
+        "pitcher_before": 1
+      }
+    },
+    "04": {
+      "rows_expected": 3758,
+      "rows_actual": 3758,
+      "rows_match": true,
+      "games_expected": 1474,
+      "games_actual": 1474,
+      "games_match": true,
+      "sha256_match": true,
+      "columns": [
+        "game_pk",
+        "event_id",
+        "at_bat_number",
+        "event_order",
+        "event_type",
+        "player_before",
+        "player_after",
+        "confirmed_flag",
+        "pinch_hitter_flag",
+        "pinch_runner_flag"
+      ],
+      "missing_counts": {}
+    },
+    "05": {
+      "rows_expected": 129289,
+      "rows_actual": 129289,
+      "rows_match": true,
+      "games_expected": 1705,
+      "games_actual": 1705,
+      "games_match": true,
+      "sha256_match": true,
+      "columns": [
+        "game_pk",
+        "at_bat_number",
+        "bunt_attempt_flag",
+        "sacrifice_bunt_flag",
+        "confirmed_flag"
+      ],
+      "missing_counts": {}
+    }
+  },
+  "audit_checks": {
+    "years_present": [
+      2026
+    ],
+    "date_min": "2026-03-25",
+    "date_max": "2026-08-04",
+    "duplicate_pitch_keys": 0,
+    "total_pitches": 502345,
+    "total_completed_pas": 129211,
+    "total_half_innings": 30307,
+    "pitcher_changes_table01": 11064,
+    "pitcher_changes_mid_pa": 35,
+    "pinch_hitters_table04": 3117,
+    "pinch_runners_table04": 641,
+    "bunt_attempts_table05": 1138,
+    "called_pitches_total": 249994,
+    "called_pitches_boundary_1_5in": 40817,
+    "pitch_type_top10": {
+      "FF": 152889,
+      "SI": 83125,
+      "SL": 66149,
+      "CH": 55853,
+      "ST": 42209,
+      "FC": 39646,
+      "CU": 31544,
+      "FS": 16100,
+      "KC": 8656,
+      "SV": 2184
+    },
+    "missing_from_j_projection": [
+      "event_order (in table_00)",
+      "event_timestamp_utc",
+      "RE_pre / WE_pre / LI_pre",
+      "launch_angle / exit_velocity",
+      "umpire_id",
+      "days_rest / back_to_back_flag"
+    ]
+  }
+}
