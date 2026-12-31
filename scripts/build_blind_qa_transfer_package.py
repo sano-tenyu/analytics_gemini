@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PKG_DIR = ROOT / "blind_qa_transfer_pkg"
-ISO_V2 = ROOT / "blind_qa_transfer_pkg_v2.iso"
+ISO_V3 = ROOT / "blind_qa_transfer_pkg_v3.iso"
 
 ALLOWLIST: list[tuple[str, str, str]] = [
     ("src/g_blind_qa/__init__.py", "code/src/g_blind_qa/__init__.py", "Blind-QA package marker"),
@@ -94,31 +94,34 @@ def _patch_contract_relpath(dst: Path) -> None:
 
 def _write_run_sh(pkg_dir: Path) -> None:
     script = """#!/usr/bin/env bash
-# One-shot verifier for /mnt/qa-iso -> /home/tenyu/blind-qa/pkg (stops immediately on error).
+# One-shot verifier for /mnt/qa-iso -> /home/tenyu/blind-qa/pkg_v3 (preserves pkg v2; logs via tee).
 set -euo pipefail
 
 ISO_MNT="/mnt/qa-iso"
 BASE_DIR="/home/tenyu/blind-qa"
-PKG_DIR="${BASE_DIR}/pkg"
+PKG_DIR="${BASE_DIR}/pkg_v3"
+LOG_FILE="${BASE_DIR}/vm_audit_v3.log"
 
-echo "[1/4] Verifying 16/16 filenames and SHA-256 directly on ${ISO_MNT}..."
-(cd "${ISO_MNT}" && sha256sum -c TRANSFER_MANIFEST.sha256)
+{
+  echo "[1/4] Verifying 16/16 filenames and SHA-256 directly on ${ISO_MNT}..."
+  (cd "${ISO_MNT}" && sha256sum -c TRANSFER_MANIFEST.sha256)
 
-echo "[2/4] Verifying pkg.tar.gz SHA-256 and extracting to ${PKG_DIR}..."
-(cd "${ISO_MNT}" && sha256sum -c pkg.tar.gz.sha256)
-if [[ -d "${PKG_DIR}" ]]; then
-  chmod -R u+w "${PKG_DIR}" || true
-  rm -rf "${PKG_DIR}"
-fi
-mkdir -p "${PKG_DIR}"
-tar -xzf "${ISO_MNT}/pkg.tar.gz" -C "${PKG_DIR}"
-chmod -R a-w "${PKG_DIR}"
+  echo "[2/4] Verifying pkg.tar.gz SHA-256 and extracting to ${PKG_DIR} (preserving v2)..."
+  (cd "${ISO_MNT}" && sha256sum -c pkg.tar.gz.sha256)
+  if [[ -d "${PKG_DIR}" ]]; then
+    chmod -R u+w "${PKG_DIR}" || true
+    rm -rf "${PKG_DIR}"
+  fi
+  mkdir -p "${PKG_DIR}"
+  tar -xzf "${ISO_MNT}/pkg.tar.gz" -C "${PKG_DIR}"
+  chmod -R a-w "${PKG_DIR}"
 
-echo "[3/4] Re-verifying 16/16 SHA-256 inside ${PKG_DIR}..."
-(cd "${PKG_DIR}" && sha256sum -c TRANSFER_MANIFEST.sha256)
+  echo "[3/4] Re-verifying 16/16 SHA-256 inside ${PKG_DIR}..."
+  (cd "${PKG_DIR}" && sha256sum -c TRANSFER_MANIFEST.sha256)
 
-echo "[4/4] Running 7-step VM isolation, network, and 40 synthetic tests..."
-bash "${PKG_DIR}/code/scripts/vm_guest_rejection_tests.sh" "${BASE_DIR}" "${ISO_MNT}"
+  echo "[4/4] Running 7-step VM isolation, network, and 42 synthetic tests..."
+  bash "${PKG_DIR}/code/scripts/vm_guest_rejection_tests.sh" "${BASE_DIR}" "${ISO_MNT}" "${PKG_DIR}"
+} 2>&1 | tee "${LOG_FILE}"
 """
     run_path = pkg_dir / "run.sh"
     run_path.write_text(script, encoding="utf-8")
@@ -179,15 +182,15 @@ def main() -> int:
 
     _write_run_sh(PKG_DIR)
 
-    if ISO_V2.exists():
-        ISO_V2.unlink()
+    if ISO_V3.exists():
+        ISO_V3.unlink()
     subprocess.run(
-        ["hdiutil", "makehybrid", "-udf", "-udf-volume-name", "BLIND_QA_V2", "-o", str(ISO_V2), str(PKG_DIR)],
+        ["hdiutil", "makehybrid", "-udf", "-udf-volume-name", "BLIND_QA_V3", "-o", str(ISO_V3), str(PKG_DIR)],
         check=True,
     )
-    iso_sha = hashlib.sha256(ISO_V2.read_bytes()).hexdigest()
-    print(f"Built {ISO_V2} (UDF, 16 core files + run.sh + pkg.tar.gz)")
-    print(f"v2 ISO SHA-256: {iso_sha}")
+    iso_sha = hashlib.sha256(ISO_V3.read_bytes()).hexdigest()
+    print(f"Built {ISO_V3} (UDF, 16 core files + run.sh + pkg.tar.gz)")
+    print(f"v3 ISO SHA-256: {iso_sha}")
     return 0
 
 

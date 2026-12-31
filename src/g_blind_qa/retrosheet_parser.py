@@ -1,4 +1,4 @@
-"""Setup-Production-1: Retrosheet first physical pitch restoration & Swing classification."""
+"""Setup-Production-1 (Remediated): Retrosheet first physical pitch restoration & Swing classification."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -44,28 +44,23 @@ def restore_pa_pitch_sequence(
 ) -> FirstPitchResult:
     """Restore the true physical pitch sequence across one PA's play rows.
 
-    Retrosheet cumulative pitch strings may span multiple play rows (e.g., runner
-    events or substitutions mid-PA). We take the non-empty pitch segments in
-    chronological `pn` order, deduplicate cumulative prefixes when a later row
-    repeats the earlier prefix, strip non-pitch markers (`A`, `V`, `N`, `123+*>`)
-    without advancing physical pitch count, and verify against `nump`.
+    Requires non-empty single batter and single pitcher to confirm `is_pure_pa`.
     Never skips an unknown code (`K`, `U`) to treat a later pitch as first pitch.
     """
     if not play_rows:
         return FirstPitchResult(None, "unknown", 0, False, False, False, False, "no_pitch")
 
-    batters = {str(r.get("batter", "")).strip() for r in play_rows if str(r.get("batter", "")).strip()}
-    pitchers = {str(r.get("pitcher", "")).strip() for r in play_rows if str(r.get("pitcher", "")).strip()}
+    batters = {str(r.get("batter", "") or "").strip() for r in play_rows if str(r.get("batter", "") or "").strip()}
+    pitchers = {str(r.get("pitcher", "") or "").strip() for r in play_rows if str(r.get("pitcher", "") or "").strip()}
     mid_batter_sub = len(batters) > 1
     mid_pitcher_sub = len(pitchers) > 1
-    is_pure = not (mid_batter_sub or mid_pitcher_sub)
+    # M05: missing/unknown batter or pitcher cannot be certified as pure PA
+    is_pure = (len(batters) == 1) and (len(pitchers) == 1)
 
-    # Extract cumulative or incremental pitch string from the terminal/non-empty rows
     raw_segments: list[str] = []
     for r in play_rows:
         pstr = str(r.get("pitches", "") or "").strip()
         if pstr:
-            # Retrosheet '.' separates prior-segment pitches from current segment if present
             raw_segments.append(pstr.replace(".", ""))
 
     if not raw_segments:
@@ -73,8 +68,6 @@ def restore_pa_pitch_sequence(
             None, "unknown", 0, False, is_pure, mid_batter_sub, mid_pitcher_sub, "no_pitch"
         )
 
-    # Reconstruct full PA pitch string: if each subsequent segment starts with the previous,
-    # it is cumulative; otherwise concatenate incremental segments.
     combined = raw_segments[0]
     for seg in raw_segments[1:]:
         if seg.startswith(combined):
@@ -96,7 +89,6 @@ def restore_pa_pitch_sequence(
         elif ch in NON_PITCH_CODES and not physical_codes:
             has_non_pitch_before_first = True
 
-    # Verify against reported nump on the terminal PA row if provided
     last_nump = play_rows[-1].get("nump")
     if last_nump is not None and str(last_nump).strip() != "":
         try:
@@ -121,7 +113,6 @@ def restore_pa_pitch_sequence(
     elif first in TAKE_CODES:
         swing_class = "take"
     else:
-        # K (unknown strike) or U (unknown/missing pitch) -> Swing is unknown
         swing_class = "unknown"
 
     status = "ok" if is_pure else "mid_pa_sub"

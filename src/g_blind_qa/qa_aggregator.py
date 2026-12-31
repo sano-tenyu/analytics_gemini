@@ -1,4 +1,4 @@
-"""Setup-Production-4: Blinded QA funnel, common support, Kish ESS, and exposure ESS."""
+"""Setup-Production-4 (Remediated): Blinded QA funnel, common support, Kish ESS, and exposure ESS."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -55,13 +55,59 @@ def suppress_small_cell(count: int, minimum_cell: int = 20) -> int | str:
     return count if count >= minimum_cell else "<SUPPRESSED>"
 
 
+def band_count(count: int, width: int = 10, minimum_cell: int = 20) -> dict | None:
+    """Return banded [lower, upper] count or None if below minimum_cell."""
+    if count < minimum_cell:
+        return None
+    lower = math.floor((count + 1e-12) / width) * width
+    return {"lower": int(lower), "upper": int(lower + width)}
+
+
+def band_rate(numerator: int, denominator: int, width: float = 0.05, minimum_cell: int = 20) -> dict | None:
+    """Return banded [lower, upper] rate or None if numerator/complement < minimum_cell."""
+    if denominator <= 0 or numerator < minimum_cell or (denominator - numerator) < minimum_cell:
+        return None
+    val = numerator / denominator
+    lower = math.floor((val + 1e-12) / width) * width
+    if lower >= 1.0:
+        lower = 1.0 - width
+    upper = min(1.0, lower + width)
+    return {"lower": round(lower, 6), "upper": round(upper, 6)}
+
+
+def suppress_complementary_counts(counts: dict[str, int], minimum_cell: int = 20) -> dict[str, dict | str]:
+    """Suppress cells < minimum_cell AND the next smallest cell if only one was suppressed."""
+    suppressed_keys = [k for k, v in counts.items() if v < minimum_cell]
+    if len(suppressed_keys) == 1 and len(counts) > 1:
+        others = sorted(((v, k) for k, v in counts.items() if k != suppressed_keys[0]))
+        if others:
+            suppressed_keys.append(others[0][1])
+    out: dict[str, dict | str] = {}
+    for k, v in counts.items():
+        if k in suppressed_keys:
+            out[k] = "<SUPPRESSED>"
+        else:
+            b = band_count(v, minimum_cell=minimum_cell)
+            out[k] = b if b is not None else "<SUPPRESSED>"
+    return out
+
+
 def validate_whitelisted_output(payload: dict) -> None:
-    """Fail-closed check that output keys belong strictly to allowed metrics."""
+    """Recursive fail-closed check that output keys belong strictly to allowed metrics."""
+    def _scan_forbidden(obj: object) -> None:
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                low = str(k).lower()
+                if low in FORBIDDEN_REPORT_KEYS or "swing_rate" in low or "p_val" in low or "q_val" in low:
+                    raise ContractStop("FORBIDDEN_DISCLOSURE")
+                _scan_forbidden(v)
+        elif isinstance(obj, list):
+            for item in obj:
+                _scan_forbidden(item)
+
+    _scan_forbidden(payload)
     for key in payload:
-        low = str(key).lower()
-        if low in FORBIDDEN_REPORT_KEYS or "swing_rate" in low or "p_val" in low or "q_val" in low:
-            raise ContractStop("FORBIDDEN_DISCLOSURE")
-        if key not in ALLOWED_WHITELIST_METRICS and key not in {"season", "exclusion_counts"}:
+        if key not in ALLOWED_WHITELIST_METRICS and key not in {"season", "qa_mode", "status"}:
             raise ContractStop("OUTPUT_NOT_WHITELISTED")
 
 
@@ -81,21 +127,23 @@ def compute_exposure_info_ess(
 ) -> float | None:
     """Compute exposure-information equivalent sample size 1 / sum(a_i^2) without Y.
 
-    Residualizes U within pre-origin strata (without touching Y).
+    M26: Residualizes U using the weighted stratum mean when weights are provided.
     """
     n = len(u_values)
     if n == 0 or len(strata_keys) != n:
         return None
     w = weights if weights is not None else [1.0] * n
 
-    # Stratum mean residualization of U (no Y used)
-    sums: dict[tuple, float] = {}
-    cnts: dict[tuple, int] = {}
-    for u, k in zip(u_values, strata_keys):
-        sums[k] = sums.get(k, 0.0) + u
-        cnts[k] = cnts.get(k, 0) + 1
+    w_u_sums: dict[tuple, float] = {}
+    w_sums: dict[tuple, float] = {}
+    for u, k, wi in zip(u_values, strata_keys, w):
+        w_u_sums[k] = w_u_sums.get(k, 0.0) + wi * u
+        w_sums[k] = w_sums.get(k, 0.0) + wi
 
-    u_res = [u - (sums[k] / cnts[k]) for u, k in zip(u_values, strata_keys)]
+    u_res = [
+        u - (w_u_sums[k] / w_sums[k]) if w_sums[k] > 0 else 0.0
+        for u, k in zip(u_values, strata_keys)
+    ]
     info = [wi * (ur * ur) for wi, ur in zip(w, u_res)]
     total_info = sum(info)
     if total_info <= 0:
@@ -111,9 +159,9 @@ def summarize_support_blinded(
 ) -> BlindQASummary:
     """Compute blinded 9-stage funnel, common support, Kish ESS, and exposure ESS.
 
-    Never reads MeasurementLaneRecord Y outcomes.
+    M25: Evaluates >=5 observations on both sides of the stratum median (+/- 0.05).
     """
-    games = {r.gid for r in support_records}
+    games = {r.support_game_token for r in support_records}
     state_valid = [r for r in support_records if r.in_state_valid_half]
     hist_ok = [r for r in state_valid if r.history_complete and r.u_exposure is not None]
     next_ok = [r for r in hist_ok if r.has_next_offense and r.has_leadoff_pa]
@@ -124,7 +172,6 @@ def summarize_support_blinded(
         if r.exclusion_reason is not None:
             excl[r.exclusion_reason] = excl.get(r.exclusion_reason, 0) + 1
 
-    # Group by pre-origin stratum: (inning_bin, top_bot, score_diff_def_clipped)
     strata: dict[tuple, list[SupportLaneRecord]] = {}
     for r in classifiable:
         sd = max(-3, min(3, r.score_diff_def))
@@ -143,9 +190,10 @@ def summarize_support_blinded(
             continue
         p10 = u_vals[int(0.10 * (len(u_vals) - 1))]
         p90 = u_vals[int(0.90 * (len(u_vals) - 1))]
-        n_neg = sum(1 for u in u_vals if u <= -0.05)
-        n_pos = sum(1 for u in u_vals if u >= 0.05)
-        if (p90 - p10) >= 0.10 and n_neg >= 5 and n_pos >= 5:
+        med = u_vals[len(u_vals) // 2]
+        n_low = sum(1 for u in u_vals if u <= med - 0.05)
+        n_high = sum(1 for u in u_vals if u >= med + 0.05)
+        if (p90 - p10) >= 0.10 and n_low >= 5 and n_high >= 5:
             supported_cells += 1
             for r in recs:
                 supported_recs.append(r)
@@ -182,12 +230,18 @@ def summarize_support_blinded(
 def summarize_measurement_blinded(
     measurement_records: list[MeasurementLaneRecord],
 ) -> dict[str, int | float | None]:
-    """Compute first-pitch recovery & classifiability rates without exposure U."""
+    """Compute first-pitch recovery & pure-PA classifiability without exposure U.
+
+    M27: Mid-PA substitutions (`recovery_status == 'mid_pa_sub'`) are excluded from `classifiable`.
+    """
     total = len(measurement_records)
     if total == 0:
         return {"total": 0, "recovered": 0, "classifiable": 0, "recovery_rate": None, "classifiable_rate": None}
     recovered = sum(1 for r in measurement_records if r.first_physical_code is not None)
-    classifiable = sum(1 for r in measurement_records if r.swing_class in {"swing", "take"})
+    classifiable = sum(
+        1 for r in measurement_records
+        if r.recovery_status == "ok" and r.swing_class in {"swing", "take"}
+    )
     return {
         "total": total,
         "recovered": recovered,

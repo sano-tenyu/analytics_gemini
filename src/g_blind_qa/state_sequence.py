@@ -1,4 +1,4 @@
-"""Setup-Production-2: Game state & event sequence reconstruction."""
+"""Setup-Production-2 (Remediated): Game state & event sequence reconstruction."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -23,7 +23,7 @@ class HalfInningSummary:
 
 
 def validate_game_sequence(rows: list[dict]) -> tuple[bool, list[str]]:
-    """Verify strictly monotonic `pn` (official_event_order) without duplicates or rewinds."""
+    """Verify strictly contiguous `pn` (official_event_order) without duplicates, rewinds, or gaps."""
     errors: list[str] = []
     seen_pn: set[int] = set()
     prev_pn: int | None = None
@@ -35,8 +35,12 @@ def validate_game_sequence(rows: list[dict]) -> tuple[bool, list[str]]:
             continue
         if pn in seen_pn:
             errors.append("duplicate_pn")
-        if prev_pn is not None and pn <= prev_pn:
-            errors.append("non_monotonic_pn")
+        if prev_pn is not None:
+            if pn <= prev_pn:
+                errors.append("non_monotonic_pn")
+            elif pn != prev_pn + 1:
+                # M09: sequence gap must be flagged under strict clock
+                errors.append("gap_in_pn")
         seen_pn.add(pn)
         prev_pn = pn
     return (len(errors) == 0), errors
@@ -45,18 +49,24 @@ def validate_game_sequence(rows: list[dict]) -> tuple[bool, list[str]]:
 def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = None) -> list[HalfInningSummary]:
     """Reconstruct and validate half-inning state chains for one game.
 
-    Checks outs (0-2 pre, 0-3 post, monotonic), score chaining, runner slot
-    chaining, extra-inning ghost runners, runner-only 3rd-out endings, and
-    suspended/game-end boundaries.
+    Enforces single `gid` per call, consistent offense/defense teams within a half,
+    contiguous `pn`, legal 3-out endings (excluding 2-out incomplete halves),
+    extra-inning ghost runners, runner-only 3rd outs, and date-formatted suspend flags.
     """
-    seq_ok, _ = validate_game_sequence(game_rows)
     if not game_rows:
         return []
 
-    gid = str(game_rows[0]["gid"])
-    is_suspended_game = bool(game_meta and str(game_meta.get("suspend", "")).strip().lower() in {"1", "true", "y", "yes"})
+    gids = {str(r.get("gid", "") or "").strip() for r in game_rows}
+    # M19: reject mixed gids in single-game function
+    single_gid_ok = len(gids) == 1 and "" not in gids
+    seq_ok, _ = validate_game_sequence(game_rows)
+    base_valid = single_gid_ok and seq_ok
 
-    # Group rows by half_index = (inning - 1) * 2 + top_bot
+    gid = str(game_rows[0].get("gid", ""))
+    suspend_val = str(game_meta.get("suspend", "")).strip() if game_meta else ""
+    # M17: Retrosheet `suspend` may be a YYYYMMDD date string as well as boolean/flag
+    is_suspended_game = bool(suspend_val and suspend_val.lower() not in {"0", "false", "n", "no", "none", "nan"})
+
     halves: dict[int, list[dict]] = {}
     for r in game_rows:
         inning = int(r["inning"])
@@ -76,15 +86,21 @@ def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = Non
         last = rows[-1]
         inning = int(first["inning"])
         top_bot = int(first["top_bot"])
-        offense = str(first.get("batteam", ""))
-        defense = str(first.get("pitteam", ""))
+        offense = str(first.get("batteam", "") or "").strip()
+        defense = str(first.get("pitteam", "") or "").strip()
 
-        state_valid = seq_ok
+        state_valid = base_valid and bool(offense) and bool(defense) and (offense != defense)
         has_ghost = False
         prev_outs_post: int | None = None
         prev_runners: tuple[str, str, str] | None = None
 
         for r_i, r in enumerate(rows):
+            row_bat = str(r.get("batteam", "") or "").strip()
+            row_pit = str(r.get("pitteam", "") or "").strip()
+            # M20: team contradiction within same half-inning
+            if row_bat != offense or row_pit != defense or row_bat == row_pit:
+                state_valid = False
+
             outs_pre = int(r["outs_pre"])
             outs_post = int(r["outs_post"])
             sv = int(r["score_v"])
@@ -128,6 +144,9 @@ def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = Non
             excl = "suspended_game"
         elif is_last_half:
             excl = "game_end"
+        elif not ended_three_outs:
+            # M12: 2-out incomplete half cannot be a primary origin
+            excl = "incomplete_half_not_3_outs"
         elif runner_only_3rd:
             excl = "runner_only_3rd_out"
         elif has_ghost:

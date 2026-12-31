@@ -1,0 +1,4 @@
+suite,environment,total_cases,passed,failed,not_run,notes
+Gemini_Host_Full_Unittest,Mac_Host_Python3.9.6,64,64,0,0,契約26+本番合成10+CLI7+既存21
+Codex_Independent_Measurement_29,Mac_Host_Python3.9.6,29,28,1,0,1件FAIL(M11)はM24によるopportunity_id削除に起因する凍結テスト参照不整合。論理自体はtest_10でPASS
+VM_v3_Candidate_Execution,Ubuntu_VM_Python3.12.16,7,0,0,7,v3候補ISO実機再検証は研究者操作待ち(NOT_RUN)
