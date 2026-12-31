@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-31`
-- **現在ブランチ**: `development_gemini_15`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: **`K-N5-Blind-QA-Setup` 限定搬入ISO v2（UDF＋`run.sh`）作成完了（実VM 16/16再検証待ち）**（[G_K_N5_Blind_QA_Setup_Transfer_ISO_v2_Addendum.md](../output/G_K_N5_Blind_QA_Setup_Transfer_ISO_v2_Addendum.md)）。v1 ISO（14/16、ISO9660短縮問題）を保全し、UDF形式の `blind_qa_transfer_pkg_v2.iso`（SHA-256: `f6099c2c...`）および一括実行 `run.sh`（`/mnt/qa-iso` 対応）を作成。実VMでの v2 ISO 検証は `NOT_RUN`。過年度データ搬入・Blind-QA実行は未承認。
+- **現在ブランチ**: `development_gemini_16`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: **`K-N5-Blind-QA-Setup-Final-Audit` 完了（総合判定：`B` 条件付き完了）**（[G_K_N5_Blind_QA_Setup_Final_Audit_Report.md](../output/G_K_N5_Blind_QA_Setup_Final_Audit_Report.md)）。研究者による `Baseball-Blind-QA` VM構築・ネットワーク削除（`lo` のみ）・v2 ISO（UDF）・VM内40/40テスト・本番モード拒否・ホスト61/61テストを確認。移行前必須修正（`retrosheet_cli.py` の区間丸め・補集合抑止・`stdout` 抑制・ハッシュ照合、`p_pre` 前後モード分離、`vm_guest_rejection_tests.sh` の `command -v` 確認）および追加証跡（UTM D&D確認、`VM01`–`VM05` 個別ログ）完了後に判定 `A` へ移行予定。過年度実データ搬入・Blind-QA本番実行は未承認。
 
 ---
 

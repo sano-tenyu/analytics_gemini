@@ -1,0 +1,13 @@
+audit_id,category,item,status,evidence_or_notes
+FA-01,統合整合性,品質ゲート12件・許可集計15種・禁止出力の継承,PASS,G_K_N5_Blind_QA_Setup_Quality_Gates.csvおよび契約JSONで確認
+FA-02,統合整合性,テスト体系の重複排除整理（ホスト61件 vs VM40件）,PASS,ホスト61件(契約26+本番合成9+CLI5+既存21)、VM40件(26+9+5)を分離記録
+FA-03,実環境隔離,仮想NIC削除・IPv4/IPv6経路なし（loのみ）,PASS,ip -br addr / ip -4 route / ip -6 routeの実測結果を確認
+FA-04,実環境隔離,UTMドラッグ＆ドロップ無効化確認,UNCONFIRMED,独立した設定・試験の証跡未確認
+FA-05,実環境隔離,VM拒否試験スクリプトのコマンド存在確認（curl/ping）,NEEDS_FIX,command -v curl ping未確認のまま成否判定する構造を要修正
+FA-06,ISO監査,v1 ISO保全（14/16原因＝ISO9660短縮）とv2 ISO(UDF)作成,PASS,v1・v2ともGit除外確認、v2は1.2MB・SHA-256一致
+FA-07,本番コード,Retrosheetパーサ・状態連鎖・IC02a・支持/ESSロジック,CONDITIONAL_PASS,合成9テスト合格だが実Retrosheet全形式互換は未検証、p_pre依存あり
+FA-08,盲検出力,retrosheet_cli.pyの本番出力丸め・補集合抑止・stdout抑制,NEEDS_FIX,生件数/実数出力・stdout出力・コードハッシュ未照合を本番前に要修正
+FA-09,期待値設計,案A（2022参照/2023-2025確認）およびIC02a維持,PASS,76組独立性判定(A48/B24/C0/U4)維持、2022年学習は未実施・未承認
+FA-10,公式照合,独立公式照合（G05-G07）の整備状況,UNMEASURED,MLB許諾未確認のためUNMEASURED維持、基準緩和禁止
+FA-11,独立性制約,単一研究者管理者権限（ホスト+VM sudo）の盲検限界,ACKNOWLEDGED,独立人間データ管理者による厳格盲検とは異なる限界を明記
+FA-12,運用再現性,requirements-qa-lock.txt（freeze記録）とハッシュロックの区別,PASS,freeze記録として区別し、SHA-256固定運用を維持

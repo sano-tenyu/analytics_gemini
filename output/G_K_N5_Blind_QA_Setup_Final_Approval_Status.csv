@@ -1,0 +1,11 @@
+item_id,approval_item,current_status,can_proceed_without_new_approval
+AP-01,Setup最終監査（判定Bの確定）,COMPLETED,YES
+AP-02,retrosheet_cli.py盲検強化・v3 ISO作成,PENDING_APPROVAL,NO
+AP-03,UTM D&D確認・VM01-05個別ログ取得,PENDING_RESEARCHER_ACTION,NO
+AP-04,G05-G07公式照合方針（整備 vs UNMEASURED）,PENDING_DECISION,NO
+AP-05,先行QA（p_preなし）とp_pre結合QAの分離承認,PENDING_DECISION,NO
+AP-06,過年度データ限定搬入（2022参照/2023-2025確認）,UNAPPROVED,NO
+AP-07,K-N5-Blind-QA本番実行,UNAPPROVED,NO
+AP-08,2022年期待値モデル学習・較正,UNAPPROVED,NO
+AP-09,K-N5・G-Validation・結果開封,UNAPPROVED,NO
+AP-10,最終評価360試合（final_360）,STRICTLY_FORBIDDEN,NO
