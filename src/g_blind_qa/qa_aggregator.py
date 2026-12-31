@@ -81,11 +81,13 @@ def _is_valid_interval(obj: object, allow_float: bool) -> bool:
     allowed_t = (int, float) if allow_float else (int,)
     if type(lo) not in allowed_t or type(hi) not in allowed_t:
         return False
-    return lo <= hi
+    if allow_float:
+        return math.isfinite(lo) and math.isfinite(hi) and 0.0 <= lo <= hi <= 1.0
+    return 0 <= lo <= hi
 
 
 def validate_whitelisted_output(payload: dict) -> None:
-    """R20: Closed schema validation for top-level AND all nested structures."""
+    """R20/II06/II07: Closed stage-specific schema validation with [0,1] rate bounds."""
     def _scan_forbidden(obj: object) -> None:
         if isinstance(obj, dict):
             for k, v in obj.items():
@@ -103,8 +105,14 @@ def validate_whitelisted_output(payload: dict) -> None:
     rate_keys = {"first_pitch_recovery", "support_yield"}
     meta_keys = {"season", "qa_mode"}
 
+    qa_mode = payload.get("qa_mode")
+    if qa_mode == "blind_qa_1":
+        stage_allowed = {"season", "qa_mode", "annual_games", "observed_opportunities", "state_match", "first_pitch_recovery"}
+    else:
+        stage_allowed = ALLOWED_WHITELIST_METRICS | meta_keys
+
     for key, val in payload.items():
-        if key not in ALLOWED_WHITELIST_METRICS and key not in meta_keys:
+        if key not in stage_allowed:
             raise ContractStop("OUTPUT_NOT_WHITELISTED")
         if key == "season":
             if type(val) is not int or val not in {2022, 2023, 2024, 2025}:

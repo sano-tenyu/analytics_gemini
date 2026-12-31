@@ -59,9 +59,12 @@ def _opaque_token(prefix: str, raw: str) -> str:
 def compute_pa_on_base_z(pa_row: dict) -> float | None:
     """Compute Z=1 for hit / unintentional walk / HBP, 0 for explicit known non-on-base outcome.
 
-    R04: Never infer Z=0 solely from `outs_post > outs_pre` without an explicit event flag.
-    R06: Contradictory on-base and out flags within the same PA return None.
+    II10: Non-completed PA (pa != 1) ALWAYS returns None even if hit flags are set.
+    R04/R06: Never infer Z=0 from outs_post alone; contradictory flags return None.
     """
+    if int(pa_row.get("pa", 0) or 0) != 1:
+        return None
+
     is_hit = any(int(pa_row.get(k, 0) or 0) == 1 for k in ("single", "double", "triple", "hr"))
     is_unintentional_bb = int(pa_row.get("walk", 0) or 0) == 1 and int(pa_row.get("iw", 0) or 0) == 0
     is_hbp = int(pa_row.get("hbp", 0) or 0) == 1
@@ -70,13 +73,10 @@ def compute_pa_on_base_z(pa_row: dict) -> float | None:
     known_non_ob_flags = ("k", "sh", "sf", "fc", "roe", "xi", "othout", "noout", "gdp", "othdp", "tp", "iw")
     has_explicit_out_flag = any(int(pa_row.get(k, 0) or 0) == 1 for k in known_non_ob_flags)
 
-    # R06: contradictory flags (e.g. single=1 and k=1) must be withheld
     if on_base and has_explicit_out_flag:
         return None
     if on_base:
         return 1.0
-    if int(pa_row.get("pa", 0) or 0) != 1:
-        return None
     if has_explicit_out_flag:
         return 0.0
     return None

@@ -1,0 +1,6 @@
+gate,stage,status,resolved_in_remediation_iii,remaining_blockers
+Gate A,合成実VM試験,CONDITIONAL_READY,v4 VM07手順整備・v5候補ISO作成,実VMでのVM01-07実行および証跡(終了値・拒否理由・出力なし)取得
+Gate B,QA-1実データ限定搬入・実行,BLOCKED_PENDING_AUDIT_AND_OPS,QA-1入力p非保持(II02)・未登録ZIP拒否(II11)・一回公開(II05)・同時公開(II08)・構造化stderr(II09),Codex再監査合格、独立管理された読取専用承認/物理区画(C01)、実VM隔離証跡(H06)、分母承認(H10)
+Gate C,2022年参照モデル(Reference-Model),BLOCKED_DESIGN_ONLY,II10(非完了PAのZ=None固定),2022専用区画承認、学習/較正パイプライン実装・利用可能日台帳
+Gate D,QA-2(p_pre結合後支持・ESS),LOCKED_BLOCKED,II03(全行p欠損拒否)・本番QA-2ロック強化,Gate C凍結p成果物、OS別アカウント/ACL(C02)、支持外側境界凍結(H08)
+Gate E,独立仮説検証(K-N5/G-Validation),BLOCKED,研究設計・IC02a・CR2候補保全,Gate B/D合格、公式照合G05-G07方針(UNMEASURED)、事前登録・正式推論法承認

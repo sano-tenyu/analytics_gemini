@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-31`
-- **現在ブランチ**: `development_gemini_18`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: **`K-N5-Blind-QA-Setup-Remediation-II` 完了（Codex再監査＆研究者承認待ち）**（[G_K_N5_Blind_QA_Remediation_II_Final_Report.md](../output/G_K_N5_Blind_QA_Remediation_II_Final_Report.md)）。Codex再監査判定C（解消3/部分14/未解消1）を受け、QA-1/QA-2完全分離（`R13`/`R14`）、`O_NOFOLLOW`単一オープン、閉じたネスト出力スキーマ（`R20`）、構造化エラー停止（`R22`）、原子的ペアロールバック（`R23`）、境界`R01`–`R12`を改修。ホスト **66/66 PASS**、Codex凍結 **28/29 PASS**（M11は旧キー参照）、M11代替 **3/3 PASS**、追加R **23/23 PASS**。`blind_qa_transfer_pkg_v4.iso` 候補作成済み（`QA-2` はロック維持）。実VM・実データ搬入は未実施。
+- **現在ブランチ**: `development_gemini_20`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: **`K-N5-Blind-QA-Setup-Remediation-III` 完了（Codex再監査＆研究者承認待ち）**（[G_K_N5_Blind_QA_Remediation_III_Final_Report.md](../output/G_K_N5_Blind_QA_Remediation_III_Final_Report.md)）。Codex第2次再監査（`development_40`, 判定C）を受け、Gate B阻害要因（`QA-1` `p_pre`列非保持 `II02`、未登録ZIPメンバー拒否 `II11`、`QA-2` 全行`p`欠損拒否 `II03`、`flock` 一回公開 `II05`、段階別スキーマ `II06`/`II07`、同時原子公開 `II08`、構造化 `stderr` `II09`、非完了PA `Z=None` `II10`）を改修し、Codex第2次追加11件 **11/11 PASS**・Gemini **66/66 PASS** を達成。v1–v4 ISOを保全した上で `blind_qa_transfer_pkg_v5.iso` 候補を作成。実VM・実データ搬入・本番実行は未承認。
 
 ---
 
