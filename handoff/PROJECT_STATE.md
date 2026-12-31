@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
-- **最終更新日**: `2026-12-30`
-- **現在ブランチ**: `development_gemini_10`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: `K-N6-Pre-1〜7` ＆ `G-Representation-Review-1〜7` 完了（[K_N6_Pre_Final_Report.md](../output/K_N6_Pre_Final_Report.md), [G_Representation_Review_Report.md](../output/G_Representation_Review_Report.md)）。`K-N5`・`G-Validation` は Codex `K-N5-Blind-QA-Pre` 及び研究者承認待ちで保留。
+- **最終更新日**: `2026-12-31`
+- **現在ブランチ**: `development_gemini_11`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: **`K-N5-Blind-QA-Setup` 完了**（`output/G_K_N5_Blind_QA_Setup_Final_Report.md`）。仮想化ソフト未導入のため専用VMは未構築（`vm_built: false`）、実環境拒否試験（`VM01`–`VM04`）は `NOT_RUN_VM_UNBUILT`。`K-N5-Blind-QA`・期待値モデル学習・`K-N5`・`G-Validation` は研究者承認待ちで保留。
 
 ---
 
@@ -18,6 +18,9 @@
 9. **Codex統合比較資料（`handoffs/gemini` 提出案 v1/v2）**（`output/G_Handoff_Submission_20261230_v1.md`, `v2.md`, `G_Codex_Comparison_Table_20261230_v1.csv`）
 10. **G-H12 カウント完全層別精査**（`output/G_H12_CountMatched_Report_v1.md`）
 11. **G-Correction**（前方拡大窓 DML、半イニング円環置換、非Pad限定 `M06`、BH-FDR、初球スイング品質監査、MC較正、5シードCKA、`G-H12` MDE訂正 → `output/G_Correction_Audit_Report_v1.md`, `output/G_Checklist_v3.md`）
+12. **G-Correction-Final / G-Review-Integration / Q22〜Q26検算**（`CR1` 推論較正、動的BH-FDR、`G-Validation_Preregistration_v2.md`、`G_Handoff_Submission_20261231_v5.md`）
+13. **K-N6-Pre-1〜7 ＆ G-Representation-Review-1〜7**（130仮説暫定統合・潜在表現監査 → `output/K_N6_Pre_Final_Report.md`, `output/G_Representation_Review_Report.md`）
+14. **K-N5-Blind-QA-Setup**（Codex `K-N5-Blind-QA-Pre` の12ゲート・15許可集計・24契約テスト移管＋ハッシュ/通信遮断テスト26件全合格、参照年度比較・UTM VM設計・承認票整備 → `output/G_K_N5_Blind_QA_Setup_Final_Report.md`）
 
 ## 2. 未着手の工程
 - **G-Validation（独立再現・次工程候補）**: 未使用年度（2022–2025年候補、K-N1整備・承認後）での初球スイング行動変化および打球境界実験の独立検証
