@@ -1,0 +1,6 @@
+suite,environment,total,passed,failed,not_run,notes
+Gemini_Host_Full_Unittest,Mac_Host_Python3.9.6,66,66,0,0,契約26+本番合成11+CLI8+既存21
+Codex_Frozen_Cases,Mac_Host_Python3.9.6,29,28,1,0,M11のみM24起因の旧opportunity_id参照AttributeError(旧テスト未改変)
+Codex_M11_Alternative_Cases,Mac_Host_Python3.9.6,3,3,0,0,M11-A/M11-B/M11-CすべてPASS
+Codex_Reaudit_Additional_R,Mac_Host_Python3.9.6,23,23,0,0,R01-R23すべてPASS
+VM_v4_Candidate_Execution,Ubuntu_VM_Python3.12.16,7,0,0,7,Codex再監査後の実VM再検証待ち(NOT_RUN)

@@ -1,4 +1,4 @@
-"""Setup-Production-4 (Remediated): Blinded QA funnel, common support, Kish ESS, and exposure ESS."""
+"""Setup-Production-4 (Remediation-II): Blinded QA funnel, common support, Kish/exposure ESS, and closed output schema."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -51,12 +51,10 @@ class BlindQASummary:
 
 
 def suppress_small_cell(count: int, minimum_cell: int = 20) -> int | str:
-    """Suppress counts below minimum_cell to prevent disclosure."""
     return count if count >= minimum_cell else "<SUPPRESSED>"
 
 
 def band_count(count: int, width: int = 10, minimum_cell: int = 20) -> dict | None:
-    """Return banded [lower, upper] count or None if below minimum_cell."""
     if count < minimum_cell:
         return None
     lower = math.floor((count + 1e-12) / width) * width
@@ -64,7 +62,6 @@ def band_count(count: int, width: int = 10, minimum_cell: int = 20) -> dict | No
 
 
 def band_rate(numerator: int, denominator: int, width: float = 0.05, minimum_cell: int = 20) -> dict | None:
-    """Return banded [lower, upper] rate or None if numerator/complement < minimum_cell."""
     if denominator <= 0 or numerator < minimum_cell or (denominator - numerator) < minimum_cell:
         return None
     val = numerator / denominator
@@ -75,25 +72,20 @@ def band_rate(numerator: int, denominator: int, width: float = 0.05, minimum_cel
     return {"lower": round(lower, 6), "upper": round(upper, 6)}
 
 
-def suppress_complementary_counts(counts: dict[str, int], minimum_cell: int = 20) -> dict[str, dict | str]:
-    """Suppress cells < minimum_cell AND the next smallest cell if only one was suppressed."""
-    suppressed_keys = [k for k, v in counts.items() if v < minimum_cell]
-    if len(suppressed_keys) == 1 and len(counts) > 1:
-        others = sorted(((v, k) for k, v in counts.items() if k != suppressed_keys[0]))
-        if others:
-            suppressed_keys.append(others[0][1])
-    out: dict[str, dict | str] = {}
-    for k, v in counts.items():
-        if k in suppressed_keys:
-            out[k] = "<SUPPRESSED>"
-        else:
-            b = band_count(v, minimum_cell=minimum_cell)
-            out[k] = b if b is not None else "<SUPPRESSED>"
-    return out
+def _is_valid_interval(obj: object, allow_float: bool) -> bool:
+    if obj is None:
+        return True
+    if not isinstance(obj, dict) or set(obj.keys()) != {"lower", "upper"}:
+        return False
+    lo, hi = obj["lower"], obj["upper"]
+    allowed_t = (int, float) if allow_float else (int,)
+    if type(lo) not in allowed_t or type(hi) not in allowed_t:
+        return False
+    return lo <= hi
 
 
 def validate_whitelisted_output(payload: dict) -> None:
-    """Recursive fail-closed check that output keys belong strictly to allowed metrics."""
+    """R20: Closed schema validation for top-level AND all nested structures."""
     def _scan_forbidden(obj: object) -> None:
         if isinstance(obj, dict):
             for k, v in obj.items():
@@ -106,9 +98,33 @@ def validate_whitelisted_output(payload: dict) -> None:
                 _scan_forbidden(item)
 
     _scan_forbidden(payload)
-    for key in payload:
-        if key not in ALLOWED_WHITELIST_METRICS and key not in {"season", "qa_mode", "status"}:
+
+    count_keys = {"annual_games", "observed_opportunities", "state_match", "history_five"}
+    rate_keys = {"first_pitch_recovery", "support_yield"}
+    meta_keys = {"season", "qa_mode"}
+
+    for key, val in payload.items():
+        if key not in ALLOWED_WHITELIST_METRICS and key not in meta_keys:
             raise ContractStop("OUTPUT_NOT_WHITELISTED")
+        if key == "season":
+            if type(val) is not int or val not in {2022, 2023, 2024, 2025}:
+                raise ContractStop("OUTPUT_SCHEMA_DENIED")
+        elif key == "qa_mode":
+            if val not in {"blind_qa_1", "blind_qa_2"}:
+                raise ContractStop("OUTPUT_SCHEMA_DENIED")
+        elif key in count_keys:
+            if not _is_valid_interval(val, allow_float=False):
+                raise ContractStop("OUTPUT_SCHEMA_DENIED")
+        elif key in rate_keys:
+            if not _is_valid_interval(val, allow_float=True):
+                raise ContractStop("OUTPUT_SCHEMA_DENIED")
+        elif key == "effective_n":
+            if not isinstance(val, dict) or set(val.keys()) != {"kish_ess", "exposure_info_ess"}:
+                raise ContractStop("OUTPUT_SCHEMA_DENIED")
+            if not _is_valid_interval(val["kish_ess"], allow_float=False) or not _is_valid_interval(val["exposure_info_ess"], allow_float=False):
+                raise ContractStop("OUTPUT_SCHEMA_DENIED")
+        else:
+            raise ContractStop("OUTPUT_SCHEMA_DENIED")
 
 
 def compute_kish_ess(weights: Iterable[float]) -> float | None:
@@ -125,10 +141,6 @@ def compute_exposure_info_ess(
     strata_keys: list[tuple],
     weights: list[float] | None = None,
 ) -> float | None:
-    """Compute exposure-information equivalent sample size 1 / sum(a_i^2) without Y.
-
-    M26: Residualizes U using the weighted stratum mean when weights are provided.
-    """
     n = len(u_values)
     if n == 0 or len(strata_keys) != n:
         return None
@@ -152,15 +164,20 @@ def compute_exposure_info_ess(
     return (1.0 / a_sq) if a_sq > 0 else None
 
 
+def _median(sorted_vals: list[float]) -> float:
+    n = len(sorted_vals)
+    mid = n // 2
+    if n % 2 == 1:
+        return sorted_vals[mid]
+    return 0.5 * (sorted_vals[mid - 1] + sorted_vals[mid])
+
+
 def summarize_support_blinded(
     support_records: list[SupportLaneRecord],
     season: int,
     min_cell: int = 20,
 ) -> BlindQASummary:
-    """Compute blinded 9-stage funnel, common support, Kish ESS, and exposure ESS.
-
-    M25: Evaluates >=5 observations on both sides of the stratum median (+/- 0.05).
-    """
+    """R12: Uses true median for even-sized cells and float tolerance for P90 - P10 >= 0.10."""
     games = {r.support_game_token for r in support_records}
     state_valid = [r for r in support_records if r.in_state_valid_half]
     hist_ok = [r for r in state_valid if r.history_complete and r.u_exposure is not None]
@@ -190,10 +207,10 @@ def summarize_support_blinded(
             continue
         p10 = u_vals[int(0.10 * (len(u_vals) - 1))]
         p90 = u_vals[int(0.90 * (len(u_vals) - 1))]
-        med = u_vals[len(u_vals) // 2]
-        n_low = sum(1 for u in u_vals if u <= med - 0.05)
-        n_high = sum(1 for u in u_vals if u >= med + 0.05)
-        if (p90 - p10) >= 0.10 and n_low >= 5 and n_high >= 5:
+        med = _median(u_vals)
+        n_low = sum(1 for u in u_vals if u <= med - 0.05 + 1e-12)
+        n_high = sum(1 for u in u_vals if u >= med + 0.05 - 1e-12)
+        if (p90 - p10) >= (0.10 - 1e-12) and n_low >= 5 and n_high >= 5:
             supported_cells += 1
             for r in recs:
                 supported_recs.append(r)
@@ -230,10 +247,6 @@ def summarize_support_blinded(
 def summarize_measurement_blinded(
     measurement_records: list[MeasurementLaneRecord],
 ) -> dict[str, int | float | None]:
-    """Compute first-pitch recovery & pure-PA classifiability without exposure U.
-
-    M27: Mid-PA substitutions (`recovery_status == 'mid_pa_sub'`) are excluded from `classifiable`.
-    """
     total = len(measurement_records)
     if total == 0:
         return {"total": 0, "recovered": 0, "classifiable": 0, "recovery_rate": None, "classifiable_rate": None}

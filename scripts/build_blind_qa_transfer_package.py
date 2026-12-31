@@ -8,6 +8,7 @@ deterministic tar.gz & one-shot run.sh for Ubuntu VM execution.
 from __future__ import annotations
 
 import csv
+import gzip
 import hashlib
 import io
 import os
@@ -19,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PKG_DIR = ROOT / "blind_qa_transfer_pkg"
-ISO_V3 = ROOT / "blind_qa_transfer_pkg_v3.iso"
+ISO_V4 = ROOT / "blind_qa_transfer_pkg_v4.iso"
 
 ALLOWLIST: list[tuple[str, str, str]] = [
     ("src/g_blind_qa/__init__.py", "code/src/g_blind_qa/__init__.py", "Blind-QA package marker"),
@@ -94,23 +95,24 @@ def _patch_contract_relpath(dst: Path) -> None:
 
 def _write_run_sh(pkg_dir: Path) -> None:
     script = """#!/usr/bin/env bash
-# One-shot verifier for /mnt/qa-iso -> /home/tenyu/blind-qa/pkg_v3 (preserves pkg v2; logs via tee).
+# One-shot verifier for /mnt/qa-iso -> /home/tenyu/blind-qa/pkg_v4 (unique log, preserves v2/v3).
 set -euo pipefail
 
 ISO_MNT="/mnt/qa-iso"
 BASE_DIR="/home/tenyu/blind-qa"
-PKG_DIR="${BASE_DIR}/pkg_v3"
-LOG_FILE="${BASE_DIR}/vm_audit_v3.log"
+PKG_DIR="${BASE_DIR}/pkg_v4"
+RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)"
+LOG_FILE="${BASE_DIR}/vm_audit_v4_${RUN_ID}.log"
 
 {
   echo "[1/4] Verifying 16/16 filenames and SHA-256 directly on ${ISO_MNT}..."
   (cd "${ISO_MNT}" && sha256sum -c TRANSFER_MANIFEST.sha256)
 
-  echo "[2/4] Verifying pkg.tar.gz SHA-256 and extracting to ${PKG_DIR} (preserving v2)..."
+  echo "[2/4] Verifying pkg.tar.gz SHA-256 and extracting to ${PKG_DIR} (preserving v2/v3)..."
   (cd "${ISO_MNT}" && sha256sum -c pkg.tar.gz.sha256)
   if [[ -d "${PKG_DIR}" ]]; then
-    chmod -R u+w "${PKG_DIR}" || true
-    rm -rf "${PKG_DIR}"
+    echo "ERROR: ${PKG_DIR} already exists; remove or archive before re-running."
+    exit 1
   fi
   mkdir -p "${PKG_DIR}"
   tar -xzf "${ISO_MNT}/pkg.tar.gz" -C "${PKG_DIR}"
@@ -119,7 +121,7 @@ LOG_FILE="${BASE_DIR}/vm_audit_v3.log"
   echo "[3/4] Re-verifying 16/16 SHA-256 inside ${PKG_DIR}..."
   (cd "${PKG_DIR}" && sha256sum -c TRANSFER_MANIFEST.sha256)
 
-  echo "[4/4] Running 7-step VM isolation, network, and 42 synthetic tests..."
+  echo "[4/4] Running 7-step VM isolation, network, and 45 synthetic tests..."
   bash "${PKG_DIR}/code/scripts/vm_guest_rejection_tests.sh" "${BASE_DIR}" "${ISO_MNT}" "${PKG_DIR}"
 } 2>&1 | tee "${LOG_FILE}"
 """
@@ -171,26 +173,34 @@ def main() -> int:
         for path_rel, _b, sha, _r in manifest_rows:
             f.write(f"{sha}  {path_rel}\n")
 
-    # Also build deterministic tar.gz of the 16 files + manifests as extra filename guarantee
+    # Build byte-deterministic tar.gz (mtime=0, uid=0, gid=0)
     tar_path = PKG_DIR / "pkg.tar.gz"
     tar_items = [r[0] for r in manifest_rows] + ["TRANSFER_MANIFEST.csv", "TRANSFER_MANIFEST.sha256"]
-    with tarfile.open(tar_path, "w:gz", format=tarfile.PAX_FORMAT) as tf:
-        for rel in sorted(tar_items):
-            tf.add(PKG_DIR / rel, arcname=rel)
+    def _det_filter(ti: tarfile.TarInfo) -> tarfile.TarInfo:
+        ti.mtime = 0
+        ti.uid = 0
+        ti.gid = 0
+        ti.uname = "root"
+        ti.gname = "root"
+        return ti
+    with gzip.GzipFile(tar_path, mode="wb", mtime=0) as gz:
+        with tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tf:
+            for rel in sorted(tar_items):
+                tf.add(PKG_DIR / rel, arcname=rel, filter=_det_filter)
     tar_sha = hashlib.sha256(tar_path.read_bytes()).hexdigest()
     (PKG_DIR / "pkg.tar.gz.sha256").write_text(f"{tar_sha}  pkg.tar.gz\n", encoding="utf-8")
 
     _write_run_sh(PKG_DIR)
 
-    if ISO_V3.exists():
-        ISO_V3.unlink()
+    if ISO_V4.exists():
+        ISO_V4.unlink()
     subprocess.run(
-        ["hdiutil", "makehybrid", "-udf", "-udf-volume-name", "BLIND_QA_V3", "-o", str(ISO_V3), str(PKG_DIR)],
+        ["hdiutil", "makehybrid", "-udf", "-udf-volume-name", "BLIND_QA_V4", "-o", str(ISO_V4), str(PKG_DIR)],
         check=True,
     )
-    iso_sha = hashlib.sha256(ISO_V3.read_bytes()).hexdigest()
-    print(f"Built {ISO_V3} (UDF, 16 core files + run.sh + pkg.tar.gz)")
-    print(f"v3 ISO SHA-256: {iso_sha}")
+    iso_sha = hashlib.sha256(ISO_V4.read_bytes()).hexdigest()
+    print(f"Built {ISO_V4} (UDF, 16 core files + run.sh + deterministic pkg.tar.gz)")
+    print(f"v4 ISO SHA-256: {iso_sha}")
     return 0
 
 

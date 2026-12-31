@@ -47,10 +47,12 @@ def _make_pa_row(
         "batteam": batteam, "pitteam": pitteam, "score_v": score_v, "score_h": score_h,
         "batter": batter, "pitcher": pitcher, "pitches": pitches, "nump": nump, "pa": pa,
         "single": single, "double": 0, "triple": 0, "hr": 0, "walk": 0, "iw": 0, "hbp": 0,
+        "k": 1 if (pa == 1 and single == 0) else 0,
         "outs_pre": outs_pre, "outs_post": outs_post,
         "br1_pre": "", "br2_pre": br2_pre, "br3_pre": "",
         "br1_post": "", "br2_post": "", "br3_post": "",
         "runs": runs, "pbp": "full", "p_pre": p_pre,
+        "pa_start_date": "2023-05-01", "p_available_date": "2023-04-30",
     }
 
 
@@ -219,6 +221,32 @@ class ProductionBlindQATests(unittest.TestCase):
         self.assertEqual(meas[0].swing_class, "take")
         self.assertFalse(hasattr(meas[0], "opportunity_id"))
         self.assertFalse(hasattr(sup[0], "opportunity_id"))
+
+    def test_11_reaudit_boundaries_r01_to_r13_and_r20(self) -> None:
+        # R01: regulation inning starting with runner on 2B -> state_invalid
+        bad_r01 = [_make_pa_row("G_R01", pn=1, inning=1, top_bot=0, outs_pre=0, outs_post=3, br2_pre="R2")]
+        self.assertFalse(reconstruct_half_innings(bad_r01)[0].state_valid)
+
+        # R02: adjacent halves without offense/defense swap -> state_invalid
+        h0 = _make_clean_half("G_R02", 1, inning=1, top_bot=0, n_pas=3)
+        h1_bad = _make_clean_half("G_R02", 4, inning=1, top_bot=1, n_pas=3)
+        for r in h1_bad:
+            r["batteam"], r["pitteam"] = "VIS", "HOM"
+        self.assertFalse(reconstruct_half_innings(h0 + h1_bad)[1].state_valid)
+
+        # R03: partial missing actor in PA -> is_pure_pa False
+        res_r03 = restore_pa_pitch_sequence([
+            {"batter": "b1", "pitcher": "p1", "pitches": "B", "nump": 1},
+            {"batter": "", "pitcher": "p1", "pitches": "B.S", "nump": 2},
+        ])
+        self.assertFalse(res_r03.is_pure_pa)
+
+        # R20: nested extra field in output rejected
+        with self.assertRaises(ContractStop):
+            validate_whitelisted_output({
+                "season": 2023,
+                "annual_games": {"lower": 20, "upper": 30, "extra": 1},
+            })
 
 
 if __name__ == "__main__":

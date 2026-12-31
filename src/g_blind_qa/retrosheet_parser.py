@@ -1,4 +1,4 @@
-"""Setup-Production-1 (Remediated): Retrosheet first physical pitch restoration & Swing classification."""
+"""Setup-Production-1 (Remediation-II): Retrosheet first physical pitch restoration & Swing classification."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -29,7 +29,7 @@ class FirstPitchResult:
     is_pure_pa: bool
     mid_pa_batter_sub: bool
     mid_pa_pitcher_sub: bool
-    recovery_status: str  # "ok", "no_pitch", "count_mismatch", "unknown_char", "mid_pa_sub"
+    recovery_status: str  # "ok", "no_pitch", "count_mismatch", "unknown_char", "mid_pa_sub", "missing_actor"
 
 
 def reject_velocity_columns(columns: Iterable[str]) -> None:
@@ -44,18 +44,21 @@ def restore_pa_pitch_sequence(
 ) -> FirstPitchResult:
     """Restore the true physical pitch sequence across one PA's play rows.
 
-    Requires non-empty single batter and single pitcher to confirm `is_pure_pa`.
+    R03: Any row within the PA with missing/empty batter or pitcher invalidates `is_pure_pa`.
     Never skips an unknown code (`K`, `U`) to treat a later pitch as first pitch.
     """
     if not play_rows:
         return FirstPitchResult(None, "unknown", 0, False, False, False, False, "no_pitch")
 
+    any_missing_actor = any(
+        not str(r.get("batter", "") or "").strip() or not str(r.get("pitcher", "") or "").strip()
+        for r in play_rows
+    )
     batters = {str(r.get("batter", "") or "").strip() for r in play_rows if str(r.get("batter", "") or "").strip()}
     pitchers = {str(r.get("pitcher", "") or "").strip() for r in play_rows if str(r.get("pitcher", "") or "").strip()}
     mid_batter_sub = len(batters) > 1
     mid_pitcher_sub = len(pitchers) > 1
-    # M05: missing/unknown batter or pitcher cannot be certified as pure PA
-    is_pure = (len(batters) == 1) and (len(pitchers) == 1)
+    is_pure = (not any_missing_actor) and (len(batters) == 1) and (len(pitchers) == 1)
 
     raw_segments: list[str] = []
     for r in play_rows:
@@ -115,7 +118,13 @@ def restore_pa_pitch_sequence(
     else:
         swing_class = "unknown"
 
-    status = "ok" if is_pure else "mid_pa_sub"
+    if mid_batter_sub or mid_pitcher_sub:
+        status = "mid_pa_sub"
+    elif any_missing_actor:
+        status = "missing_actor"
+    else:
+        status = "ok"
+
     return FirstPitchResult(
         first_physical_code=first,
         swing_class=swing_class,

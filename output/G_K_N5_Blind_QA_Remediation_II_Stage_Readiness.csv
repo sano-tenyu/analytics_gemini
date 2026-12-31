@@ -1,0 +1,4 @@
+stage,purpose,p_pre_dependency,current_readiness,blocking_conditions
+Blind-QA-1,p_pre非依存の初物理球・Swing・状態・構造監査,なし(p/Uを一切実行せず),CANDIDATE_READY_FOR_REAUDIT_AND_VM,Codex再監査合格・v4 ISO実VM検証(VM01-07)・限定搬入承認
+Reference-Model,2022年参照データ(70/30分割)によるp_pre学習・較正・凍結,2022年参照データのみ,DESIGN_ONLY_NOT_IMPLEMENTED,Blind-QA-1合格・学習仕様と利用可能日台帳の承認
+Blind-QA-2,凍結p_pre結合後のU・5PA・共通支持・ESS監査,凍結済み2022 p_pre必須(未認証時入口拒否),LOCKED_PENDING_REF_MODEL_AND_ACL,Reference-Model凍結成果物・OS別レーンACL・QA-2承認

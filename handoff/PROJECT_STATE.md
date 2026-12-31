@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-31`
-- **現在ブランチ**: `development_gemini_17`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: **`K-N5-Blind-QA-Setup-Remediation` 完了（Codex再監査＆実VM v3検証待ち）**（[G_K_N5_Blind_QA_Setup_Remediation_Final_Report.md](../output/G_K_N5_Blind_QA_Setup_Remediation_Final_Report.md)）。Gemini最終監査（`UI-01`–`07`）とCodex独立監査18項目（`C01`–`03`, `H01`–`11`, `M01`–`03`, `L01`）を統合改修し、ホスト **64/64 PASS**・Codex独立29件 **28/29 PASS**（`M11` は `M24` による `opportunity_id` 削除に起因する凍結テスト側 `AttributeError`、実装自体は `test_10` で合格）。`blind_qa_transfer_pkg_v3.iso`（候補版）を作成済み。実VM検証・過年度データ搬入・Blind-QA実行は未承認。
+- **現在ブランチ**: `development_gemini_18`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: **`K-N5-Blind-QA-Setup-Remediation-II` 完了（Codex再監査＆研究者承認待ち）**（[G_K_N5_Blind_QA_Remediation_II_Final_Report.md](../output/G_K_N5_Blind_QA_Remediation_II_Final_Report.md)）。Codex再監査判定C（解消3/部分14/未解消1）を受け、QA-1/QA-2完全分離（`R13`/`R14`）、`O_NOFOLLOW`単一オープン、閉じたネスト出力スキーマ（`R20`）、構造化エラー停止（`R22`）、原子的ペアロールバック（`R23`）、境界`R01`–`R12`を改修。ホスト **66/66 PASS**、Codex凍結 **28/29 PASS**（M11は旧キー参照）、M11代替 **3/3 PASS**、追加R **23/23 PASS**。`blind_qa_transfer_pkg_v4.iso` 候補作成済み（`QA-2` はロック維持）。実VM・実データ搬入は未実施。
 
 ---
 
