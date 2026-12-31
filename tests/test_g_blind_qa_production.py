@@ -147,9 +147,9 @@ class ProductionBlindQATests(unittest.TestCase):
         # but lag 0..4 includes the None from Half 0 so history_complete MUST be False!
         h0 = _make_clean_half("G3", 1, inning=1, top_bot=0, n_pas=3)
         h0[2]["p_pre"] = None  # missing expectation in lag 4
-        h1 = _make_clean_half("G3", 10, inning=1, top_bot=1, n_pas=3)
-        h2 = _make_clean_half("G3", 20, inning=2, top_bot=0, n_pas=3)
-        h3 = _make_clean_half("G3", 30, inning=2, top_bot=1, n_pas=3)
+        h1 = _make_clean_half("G3", 4, inning=1, top_bot=1, n_pas=3)
+        h2 = _make_clean_half("G3", 7, inning=2, top_bot=0, n_pas=3)
+        h3 = _make_clean_half("G3", 10, inning=2, top_bot=1, n_pas=3)
         sup, _meas = build_ic02a_opportunities(h0 + h1 + h2 + h3, season=2023)
         # Index 2 is h2 (top 2nd, HOM defense, 6 total def PAs, lag 3 is None)
         self.assertFalse(sup[2].history_complete)
@@ -159,25 +159,21 @@ class ProductionBlindQATests(unittest.TestCase):
     def test_08_clean_ic02a_lane_separation_and_blinded_ess(self) -> None:
         all_sup = []
         all_meas = []
-        for g_idx in range(25):
+        for g_idx in range(27):
             gid = f"G_OK_{g_idx:03d}"
-            # Alternate 5 PAs (2 hits -> negative U) vs 5 PAs (0 hits / all outs -> positive U)
-            h0 = _make_clean_half(gid, 1, inning=1, top_bot=0, n_pas=5 if g_idx % 2 == 0 else 3, first_pitch_code="S")
-            if g_idx % 2 == 0:
-                for r in h0:
-                    r["p_pre"] = 0.15
-            else:
-                for r in h0:
-                    r["p_pre"] = 0.45
-            h1 = _make_clean_half(gid, 10, inning=1, top_bot=1, n_pas=5, first_pitch_code="B")
-            h2 = _make_clean_half(gid, 20, inning=2, top_bot=0, n_pas=5 if g_idx % 2 == 0 else 3, first_pitch_code="S")
-            if g_idx % 2 == 0:
-                for r in h2:
-                    r["p_pre"] = 0.15
-            else:
-                for r in h2:
-                    r["p_pre"] = 0.45
-            h3 = _make_clean_half(gid, 30, inning=2, top_bot=1, n_pas=3, first_pitch_code="B")
+            grp = g_idx % 3
+            h0 = _make_clean_half(gid, 1, inning=1, top_bot=0, n_pas=5 if grp == 0 else (4 if grp == 1 else 3), first_pitch_code="S")
+            pn_next = 6 if grp == 0 else (5 if grp == 1 else 4)
+            p_val = 0.15 if grp == 0 else (0.30 if grp == 1 else 0.45)
+            for r in h0:
+                r["p_pre"] = p_val
+            h1 = _make_clean_half(gid, pn_next, inning=1, top_bot=1, n_pas=5, first_pitch_code="B")
+            pn_next += 5
+            h2 = _make_clean_half(gid, pn_next, inning=2, top_bot=0, n_pas=5 if grp == 0 else (4 if grp == 1 else 3), first_pitch_code="S")
+            pn_next += 5 if grp == 0 else (4 if grp == 1 else 3)
+            for r in h2:
+                r["p_pre"] = p_val
+            h3 = _make_clean_half(gid, pn_next, inning=2, top_bot=1, n_pas=3, first_pitch_code="B")
             sup, meas = build_ic02a_opportunities(h0 + h1 + h2 + h3, season=2023)
             all_sup.extend(sup)
             all_meas.extend(meas)
@@ -193,7 +189,7 @@ class ProductionBlindQATests(unittest.TestCase):
         self.assertAlmostEqual(meas_summary["classifiable_rate"], 1.0)
 
         sup_summary = summarize_support_blinded(all_sup, season=2023, min_cell=20)
-        self.assertEqual(sup_summary.canonical_games, 25)
+        self.assertEqual(sup_summary.canonical_games, 27)
         self.assertGreaterEqual(sup_summary.history_5pa_valid, 25)
         self.assertGreaterEqual(sup_summary.supported_opportunities, 20)
         self.assertIsNotNone(sup_summary.kish_ess)
@@ -208,6 +204,21 @@ class ProductionBlindQATests(unittest.TestCase):
             validate_whitelisted_output({"arbitrary_metric": 1})
         with self.assertRaises(ContractStop):
             reject_velocity_columns(["gid", "release_speed"])
+
+    def test_10_incomplete_prior_half_row_not_carried_to_next_leadoff(self) -> None:
+        # Prior half ends with pa=0 runner event containing pitches="SB"; next half leadoff has "C"
+        rows = [
+            _make_pa_row("G10", pn=1, inning=1, top_bot=0, outs_pre=0, outs_post=1, pitches="CB", nump=2),
+            _make_pa_row("G10", pn=2, inning=1, top_bot=0, outs_pre=1, outs_post=2, pitches="CB", nump=2),
+            _make_pa_row("G10", pn=3, inning=1, top_bot=0, outs_pre=2, outs_post=3, pa=0, pitches="SB", nump=2),
+            _make_pa_row("G10", pn=4, inning=1, top_bot=1, outs_pre=0, outs_post=1, pitches="C", nump=1),
+        ]
+        sup, meas = build_ic02a_opportunities(rows, season=2023)
+        self.assertEqual(meas[0].recovery_status, "ok")
+        self.assertEqual(meas[0].first_physical_code, "C")
+        self.assertEqual(meas[0].swing_class, "take")
+        self.assertFalse(hasattr(meas[0], "opportunity_id"))
+        self.assertFalse(hasattr(sup[0], "opportunity_id"))
 
 
 if __name__ == "__main__":

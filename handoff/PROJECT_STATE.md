@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-31`
-- **現在ブランチ**: `development_gemini_16`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: **`K-N5-Blind-QA-Setup-Final-Audit` 完了（総合判定：`B` 条件付き完了）**（[G_K_N5_Blind_QA_Setup_Final_Audit_Report.md](../output/G_K_N5_Blind_QA_Setup_Final_Audit_Report.md)）。研究者による `Baseball-Blind-QA` VM構築・ネットワーク削除（`lo` のみ）・v2 ISO（UDF）・VM内40/40テスト・本番モード拒否・ホスト61/61テストを確認。移行前必須修正（`retrosheet_cli.py` の区間丸め・補集合抑止・`stdout` 抑制・ハッシュ照合、`p_pre` 前後モード分離、`vm_guest_rejection_tests.sh` の `command -v` 確認）および追加証跡（UTM D&D確認、`VM01`–`VM05` 個別ログ）完了後に判定 `A` へ移行予定。過年度実データ搬入・Blind-QA本番実行は未承認。
+- **現在ブランチ**: `development_gemini_17`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: **`K-N5-Blind-QA-Setup-Remediation` 完了（Codex再監査＆実VM v3検証待ち）**（[G_K_N5_Blind_QA_Setup_Remediation_Final_Report.md](../output/G_K_N5_Blind_QA_Setup_Remediation_Final_Report.md)）。Gemini最終監査（`UI-01`–`07`）とCodex独立監査18項目（`C01`–`03`, `H01`–`11`, `M01`–`03`, `L01`）を統合改修し、ホスト **64/64 PASS**・Codex独立29件 **28/29 PASS**（`M11` は `M24` による `opportunity_id` 削除に起因する凍結テスト側 `AttributeError`、実装自体は `test_10` で合格）。`blind_qa_transfer_pkg_v3.iso`（候補版）を作成済み。実VM検証・過年度データ搬入・Blind-QA実行は未承認。
 
 ---
 

@@ -1,0 +1,30 @@
+id,boundary_condition,before_remediation,after_remediation,reason_or_resolution
+M01,タイマーと牽制の後に実投球,PASS,PASS,維持
+M02,明示的な累積ドット付き投球列,PASS,PASS,維持
+M03,未知投球の後のSwingへ繰り上げない,PASS,PASS,維持
+M04,不明文字は分類不能,PASS,PASS,維持
+M05,打者・投手不明では純粋PAを確証しない,FAIL,PASS,retrosheet_parserでlen(batters)==1 and len(pitchers)==1必須化
+M06,同一PA内の明示的な投手交代,PASS,PASS,維持
+M07,イベント重複を拒否,PASS,PASS,維持
+M08,順序反転を拒否,PASS,PASS,維持
+M09,順序断絶は厳格時計で保留,FAIL,PASS,validate_game_sequenceでgap_in_pn検出追加
+M10,走塁死の3アウトを別扱い,PASS,PASS,維持
+M11,前半回の未完了PA行を次の先頭PAに持ち込まない,FAIL,FAIL_TEST_REF_M24,実装(cur_rows半回リセット)はtest_10でPASS。Codex凍結スクリプト104行目がM24で削除されたopportunity_idを参照するためAttributeError
+M12,2アウトの終端は主要起点に採用不可,FAIL,PASS,reconstruct_half_inningsでincomplete_half_not_3_outs除外追加
+M13,同じチームの5PAが揃わなければ曝露なし,PASS,PASS,維持
+M14,5PA内のp欠測、置換なし,PASS,PASS,維持
+M15,中間半回が欠けたら直後攻撃を補填しない,PASS,PASS,維持
+M16,延長の置き走者付き先頭を通常回の次攻撃扱いしない,FAIL,PASS,has_next_offenseからhas_ghost_runner半回を除外
+M17,日付形式の中断記録を中断として認識,FAIL,PASS,suspend日付文字列を中断として認識
+M18,試合終了には後続攻撃なし,PASS,PASS,維持
+M19,一試合関数でgid混在を拒否,FAIL,PASS,reconstruct_half_inningsで複数gid時にstate_valid=False
+M20,半回中の攻守チーム矛盾を拒否,FAIL,PASS,同一半回内のbatteam/pitteam矛盾時にstate_valid=False
+M21,未来にしか利用できないpは履歴無効,FAIL,PASS,p_available_date >= pa_start_dateを拒否
+M22,非有限pを履歴合格として扱わない,FAIL,PASS,math.isfiniteと0..1範囲検査を追加
+M23,PAフラグだけで未知Zを0にしない,FAIL,PASS,明示アウトフラグまたはアウト増加を必須化
+M24,同じプロセスに渡す測定・曝露のキーが分離,FAIL,PASS,support_token/measurement_tokenへ分離しopportunity_id/gid削除
+M25,正側に偏るUでも中央値両側と幅で支持評価,FAIL,PASS,層別中央値med±0.05基準へ修正
+M26,重み付きESSの残差化は重み付きセル中心,FAIL,PASS,重み付き層平均残差化へ修正
+M27,途中交代は純粋PA分類可能数に加えない,FAIL,PASS,recovery_status=='ok'のみ算入
+M28,小標本の実数率は公開抑止される,FAIL,PASS,minimum_underlying_games(20)未満はNone抑止・区間丸め
+M29,支持不足でも後続機会を別に保存,PASS,PASS,維持

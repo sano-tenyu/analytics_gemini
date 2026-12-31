@@ -1,4 +1,4 @@
-"""Setup-Transfer-3: Unit tests for Retrosheet ZIP CLI adapter (synthetic-only)."""
+"""Setup-Transfer-3 / Remediation-2,5,6: Unit tests for Retrosheet ZIP CLI adapter."""
 from __future__ import annotations
 
 import csv
@@ -64,16 +64,16 @@ def _write_synthetic_retrosheet_zip(zip_path: Path, year: int = 2023, n_games: i
 
 
 class RetrosheetCLITests(unittest.TestCase):
-    def test_01_synthetic_zip_cli_succeeds(self) -> None:
+    def test_01_synthetic_zip_cli_succeeds_with_banded_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_p = Path(tmp)
             zpath = tmp_p / "2023csvs.zip"
             _write_synthetic_retrosheet_zip(zpath, year=2023, n_games=22)
             out_dir = tmp_p / "out"
-            res = run_blind_qa_cli(zpath, year=2023, output_dir=out_dir, mode="synthetic")
-            self.assertEqual(res["annual_games"], 22)
-            self.assertTrue((out_dir / "blind_qa_summary_2023_synthetic.json").exists())
-            self.assertTrue((out_dir / "audit_2023_synthetic.jsonl").exists())
+            res = run_blind_qa_cli(zpath, year=2023, output_dir=out_dir, mode="synthetic", allowed_root=tmp_p)
+            self.assertEqual(res["annual_games"], {"lower": 20, "upper": 30})
+            self.assertTrue((out_dir / "blind_qa_summary_2023_blind_qa_2_synthetic.json").exists())
+            self.assertTrue((out_dir / "audit_2023_blind_qa_2_synthetic.jsonl").exists())
 
     def test_02_production_mode_refused_without_approval(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -110,6 +110,24 @@ class RetrosheetCLITests(unittest.TestCase):
             with self.assertRaises(ContractStop) as ctx:
                 run_blind_qa_cli(zpath, year=2023, output_dir=tmp_p / "out", mode="synthetic")
             self.assertEqual(str(ctx.exception), "FORBIDDEN_INPUT_PARTITION")
+
+    def test_06_blind_qa_1_mode_omits_support_and_u(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            zpath = tmp_p / "2023csvs.zip"
+            _write_synthetic_retrosheet_zip(zpath, year=2023, n_games=22)
+            res = run_blind_qa_cli(zpath, year=2023, output_dir=tmp_p / "out", mode="synthetic", qa_stage="blind_qa_1")
+            self.assertEqual(res["qa_mode"], "blind_qa_1")
+            self.assertNotIn("support_yield", res)
+            self.assertNotIn("effective_n", res)
+
+    def test_07_pre_open_outside_allowed_root_and_traversal_denied(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp1, tempfile.TemporaryDirectory() as tmp2:
+            zpath = Path(tmp1) / "2023csvs.zip"
+            _write_synthetic_retrosheet_zip(zpath, year=2023, n_games=2)
+            with self.assertRaises(ContractStop) as ctx:
+                run_blind_qa_cli(zpath, year=2023, output_dir=Path(tmp2) / "out", mode="synthetic", allowed_root=Path(tmp2))
+            self.assertEqual(str(ctx.exception), "INPUT_OUTSIDE_ALLOWED_ROOT")
 
 
 if __name__ == "__main__":

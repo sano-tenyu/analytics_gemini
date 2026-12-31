@@ -1,0 +1,18 @@
+gemini_id,codex_id,file_and_lines,repro_condition,research_impact,severity,defect_or_spec,remediation_policy,verification_method,status
+NEW,C01,src/g_blind_qa/retrosheet_cli.py:32-112,allowed_root外や未照合契約SHAで本番実行を試行,未承認本番アクセス・範囲外入力リスク,Critical,実装欠陥,読み込み前境界検査・契約SHA照合・vm_built&live_qa必須化,test_02/test_07(CLI),FIXED
+NEW,C02,src/g_blind_qa/ic02a_builder.py:12-38,SupportLaneとMeasurementLaneがopportunity_id/gidを共有,UとYの事後再結合リスク,Critical,実装欠陥,不透明トークン(support_token/measurement_token)分離+blind_qa_1/2分離,M24 & test_10,FIXED
+UI-01,C03,src/g_blind_qa/retrosheet_cli.py:130-175; qa_aggregator.py:58-97,生件数/実数出力・stdoutダンプ・小標本率出力,盲検出力からの情報漏洩リスク,Critical,実装欠陥,band_count(10)/band_rate(0.05)/再帰禁止検査/原子書込/stdout抑制,M28 & test_01(CLI),FIXED
+NEW,H01,src/g_blind_qa/state_sequence.py:25-70; ic02a_builder.py:110-125,pn欠番・複数gid・チーム矛盾・未完PA跨ぎ,時刻・境界不整合による誤接続,High,実装欠陥,gap_in_pn拒否・単一gid/チーム整合・半回境界リセット,M09/M11/M19/M20 & test_10,FIXED
+NEW,H02,src/g_blind_qa/state_sequence.py:115-145; ic02a_builder.py:138-146,2アウト終了半回・延長置き走者・日付suspend文字列,不完全半回や延長特例の混入,High,実装欠陥,incomplete_half_not_3_outs除外・ghost_runner除外・日付suspend認識,M12/M16/M17,FIXED
+NEW,H03,src/g_blind_qa/retrosheet_parser.py:45-62,batter/pitcherが空文字のPA,主体不明PAの純粋PA誤認定,High,実装欠陥,len(batters)==1 and len(pitchers)==1を必須化,M05,FIXED
+UI-02,H04,src/g_blind_qa/ic02a_builder.py:72-95; retrosheet_cli.py:135-170,Retrosheet原CSV(p_preなし)または未来/NaNのp_pre,先読みリーク・実データ未稼働,High,実装+仕様,blind_qa_1/2分離・有限0..1検査・p_available_date<pa_start_date,M21/M22 & test_06(CLI),FIXED
+NEW,H05,src/g_blind_qa/ic02a_builder.py:44-69,pa=1のみで結果フラグなし,未知Zの0誤代入,High,実装欠陥,明示的アウトフラグまたはアウト増加を要求,M23,FIXED
+UI-03/04,H06,scripts/vm_guest_rejection_tests.sh:10-65,curl/ping未導入環境・VM01-05個別ログ未保存・D&D未確認,隔離検証の偽陽性リスク,High,実装+証跡,command -v確認+teeログ保存(v3 ISO)、D&DはUNCONFIRMED維持,VM再実行待ち(NOT_RUN),CODE_FIXED_VM_PENDING
+NEW,H07,src/g_blind_qa/retrosheet_cli.py:45-85,ZIPパス逸脱・gametype欠損時default・サイズ未検査,不正アーカイブ読込リスク,High,実装欠陥,ZIPエントリ検証・gametype==regular厳格化・上限128MB,test_07(CLI),FIXED
+NEW,H08,src/g_blind_qa/qa_aggregator.py:155-185,正偏りU分布に対する0中心支持判定,支持セル過少判定,High,実装欠陥,層別中央値med±0.05基準へ修正,M25 & test_08,FIXED
+NEW,H09,src/g_blind_qa/qa_aggregator.py:112-145,非単位重み時の非重み付き層平均残差化,重み付き曝露ESSの誤差,High,実装欠陥,重み付き層平均残差化へ修正,M26,FIXED
+NEW,H10,src/g_blind_qa/qa_aggregator.py:195-215,mid_pa_subのclassifiable算入,純粋PA分子の過大計上,High,実装欠陥,recovery_status=='ok'のみ算入,M27,FIXED
+UI-01,H11,src/g_blind_qa/retrosheet_cli.py:175-188,非原子書込・例外時ログ露出,出力破損・情報漏洩,High,実装欠陥,os.link原子書込・監査ログ最小化,test_01(CLI),FIXED
+UI-05,M01,output/G_K_N5_Blind_QA_Setup_Quality_Gates.csv,G05-G07独立公式資料未整備,公式一致未測定,Medium,仕様運用,UNMEASURED維持・基準緩和禁止,方針確定待ち,OPEN_UNMEASURED
+UI-06/07,M02/M03,scripts/build_blind_qa_transfer_package.py; VM管理,同一管理者sudo権限・pip freeze記録,盲検限界・ロック強度,Medium,運用制約,限界明記・外部マニフェスト固定,継続管理,ACKNOWLEDGED
+NEW,L01,src/g_blind_qa/ic02a_builder.py:125-180,通常5PA不足・欠測補完なし,回帰保持項目,Low,仕様維持,回帰テストで保持確認,M13-15/M18/M29,PASS_PRESERVED
