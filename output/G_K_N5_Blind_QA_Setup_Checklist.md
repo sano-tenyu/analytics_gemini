@@ -15,5 +15,9 @@
 - [x] **Setup-7**: 12品質ゲート（復元率95%・Swing98%・公式照合200件/98%/Wilson95%）および検出力候補値（1pt/2pt, MID 2pt, ±1pt, 感度0.5/3/5pt）を維持
 - [x] **Setup-8**: 許可出力15種・禁止出力11種・役割分離・少数セル抑止・突合リスク防止を設計
 - [x] **Setup-9**: 研究者承認票（13項目）と手順・時間・費用・ロールバック方法を整理
-- [ ] **研究者側未実施**: ホストMacへのUTM導入、Ubuntu ARM64 VM構築、オフライン実環境拒否試験（`VM01`–`VM04`）
-- [ ] **承認待ち**: 参照年度（案A/B）決定、QA限定アクセス許可、実データVM搬入、Blind-QA実行承認
+- [x] **Setup-Production-1〜4**: 実Retrosheet対応の初物理球・状態連鎖・`IC02a`・分母/支持/ESS本番モジュール（`src/g_blind_qa/`）を実装
+- [x] **Setup-Production-5**: 異常系を含む合成データ9テスト（`tests/test_g_blind_qa_production.py`）を作成し全合格（全56テスト合格）
+- [x] **公式照合調査**: `G_K_N5_Blind_QA_Setup_Official_Source_Plan_v1.md` を作成（MLB公式PBP/Stats API/Savant比較、現状 `UNMEASURED`）
+- [x] **VM支援スクリプト**: `vm_host_prepare_and_verify.zsh`（GPG/`codesign`/`spctl`検証追加）および `vm_guest_rejection_tests.sh`（7項目検証）を更新
+- [ ] **研究者側未実施**: ホストMacへのUTM導入、Ubuntu 24.04 ARM64 VM構築、オフライン実環境拒否試験（`VM01`–`VM04`）
+- [ ] **承認待ち**: 本番QAのZip/CSV実入力アダプタ接続、公式照合資料整備可否、実データ限定搬入、Blind-QA実行承認
