@@ -1,0 +1,4 @@
+representation_type,interpretability,information_retention,order_info,temporal_info,actor_distinction,current_state_influence,predictive_info,reproducibility,visualization_suitability,uncertainty_representation,overall_role
+明示的な履歴 (WPA/RE24/LI/U/正負/連続),高(各項目が野球指標として直接解釈可),中(集約により一部損失),中(連続数・反転回数で部分保持),中(時刻/PA窓),高(攻守/本人/相手を別列化可),分離可(S-とHを別列管理),限定(結果改善未確認/行動のみ一部),高(決定論的計算),高(第1・2層時系列に最適),高(標準誤差/CIを直接付与可),主実証・可視化第1/2層の基盤
+数学的な履歴ベクトル (多次元固定特徴),高〜中(各軸の意味が定義済),高(WPAとRE24等を同時保持),中(ラグ別軸で保持可),中,高(攻守・主体別次元),分離可(直交化可),低(K-R3-4で得点差未確認),高(固定尺度下),高(PCA/コサイン方向分析),中(共分散・MMDで評価可),第2層ベクトル比較・K-R5基準
+DL潜在表現 (GRU/Causal Transformer),低(線形プローブ/Attention補助が必要),高(12PA高次相互作用を圧縮),高(M05 vs M06で順序分離可),中(PA順序・区切りトークン),中(視点トークンで拡張可),混在リスク大(probe_r2_s_leak=0.171~0.185),極微小(TRF-M06=-0.00046; 未来R2~0),高(5シードCKA=0.9031),中(PCA/UMAPは第2層探索専用; 誤解釈注意),低(アンサンブル/VAE分散が必要),**記述的表現・探索比較のみ(流れ指標不採用 D-08)**

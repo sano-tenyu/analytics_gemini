@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-30`
-- **現在ブランチ**: `development_gemini_09`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: `Q22〜Q26` 限定修正・検算完了（[G_Q22_Q26_Correction_Report_v1.md](../output/G_Q22_Q26_Correction_Report_v1.md)）。`G-Validation` は Codex `K-N4-Correction`・第三者再監査（`K-Review-Reaudit`）および研究者による2022–2025年解禁判断まで保留。
+- **現在ブランチ**: `development_gemini_10`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: `K-N6-Pre-1〜7` ＆ `G-Representation-Review-1〜7` 完了（[K_N6_Pre_Final_Report.md](../output/K_N6_Pre_Final_Report.md), [G_Representation_Review_Report.md](../output/G_Representation_Review_Report.md)）。`K-N5`・`G-Validation` は Codex `K-N5-Blind-QA-Pre` 及び研究者承認待ちで保留。
 
 ---
 

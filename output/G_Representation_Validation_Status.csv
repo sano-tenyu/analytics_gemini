@@ -1,0 +1,7 @@
+artifact_or_model,architecture_and_dims,input_features,history_len,target_and_split,padding_and_shuffle_control,baseline_vs_history_loss,q25_sign_check,seeds_and_stability,saved_artifacts_status,flow_indicator_adoption
+G-DL-M00_HistGB,HistGradientBoosting (depth=4; iter=100),S_pre + X_pre (12列; 球速0),なし,y_reach / a_fps (GKF 1,377G),なし,y_reach: 0.62197; fps: 0.62459,基準,5シード,g_empirical_metrics_2026train_v1.json,基準モデル
+G-DL-M02_MLP,MLP (64-32-1; Dropout 0.15),S_pre + X_pre (12列; 球速0),なし,y_reach / a_fps (GKF & Forward),なし,Fwd y_reach: 0.62086±0.00027,基準,5シード,g_correction_metrics_v1.json,基準モデル
+G-DL-M05_GRU,History-only GRU (latent=32) + Fusion,H_<t (6列) -> S_pre + X_pre結合,12 PA,y_reach / a_fps (GKF & Forward 551G),左Zero-Pad; 非Pad置換M06対照,Fwd y_reach: 0.62027±0.00006,LL(GRU)-LL(M06)=-0.00009,5シード CKA=0.9031 (min 0.8581),メトリクス保存済(重みファイル未保存),不採用(D-08)
+G-DL-M05_TRF,Causal Transformer (2L; 4H; d=32) + Fusion,H_<t (6列) -> S_pre + X_pre結合,12 PA,y_reach / a_fps (GKF & Forward 551G),Causal Mask; 非Pad置換M06対照,Fwd y_reach: 0.61990±0.00005,LL(TRF)-LL(M06)=-0.00046 (改善+0.00046),5シード,メトリクス保存済(重みファイル未保存),不採用(D-08)
+G-DL-M06_NonPad_Shuf,GRU (M05と同一容量),H_<t 非Padトークンのみ順序置換,12 PA,y_reach (Forward 551G),非Pad位置限定シャッフル,Fwd y_reach: 0.62036±0.00008,対照基準,5シード,g_correction_metrics_v1.json,順序帰無対照
+Z_perp_Latent_Space,GRU隠れ状態32次元からS+X線形除去,Ridge(S+X)直交化残差,12 PA,R_pos/neg; 未来残差R2 (Forward/GKF),M06帰無群と比較,delta_R_pos=-0.0028 (y_reach); fut_R2=-0.00078,符号・差分確認済,5シード,fig1/fig2可視化済(z行列未保存),不採用(D-08)

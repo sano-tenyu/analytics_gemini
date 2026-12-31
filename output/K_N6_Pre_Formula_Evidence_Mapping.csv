@@ -1,0 +1,14 @@
+formula_or_representation,math_definable,can_describe_history,can_distinguish_histories,improves_oos_prediction,matches_momentum_definition,free_of_unverified_assumptions,adoption_worth_for_future,evidence_notes
+1. 単純累積型 (sum WPA/RE24),Yes,Yes,Partial(順序喪失),No(K-R3-4/7),No,No(非定常・打ち切り無視),記述用のみ,順序情報を失う
+2. 固定区間型 (last k PA),Yes,Yes,Partial(窓外喪失),No(1-5PA改善0),No,No(窓長恣意性),基準対照用,K-R3-4/7で主要結果改善0
+3. 指数減衰型 (rho^delta),Yes,Yes,Yes,No(K-R3-7主140改善0),No,No(指数形・半減期を仮定),保留(実証後のみ),数学的半減期!=実証半減期
+4. 非対称型 (rho+/rho-),Yes,Yes,Yes,No(K-R3-7),No,No(正負非対称を事前仮定),保留,G-H02でZ-p非有意
+5. 状態依存型 (rho_t=f(S)),Yes,Yes,Yes,No(K-R3-7/8),No,No(過剰パラメータ),保留,K-R3-8で主改善限定的
+6. 実時間型 (2^-sec/tau),Yes,Yes,Yes,No(K-R3-7),No,No(負時間ギャップ5件),保留(K-N1時刻監査後),打席順と実時間の差
+7. イベント起点型 (A05/A06/G-H06),Yes,Yes,Yes,Partial(行動のみ候補),Partial(行動のみ),Yes(比較条件明示時),**高(主候補)**,K-N5/G-Validationの主軸
+8. 勝利面・得点面分離型 (W/R),Yes,Yes,Yes,No(BQ06未確認),No,Yes,記述・診断用,勝敗面と得点面の乖離記述
+9. 攻守分離型 (O/D遷移),Yes,Yes,Yes,Limited(G-H06 fps -2.53pp),Partial(行動のみ),Partial(A5戦術分離要),**高(G-H06/A10)**,個人疲労A3を物理遮断可能
+10. 状態遷移・潜在状態型 (HMM/F_t),Yes,Yes,Yes,Unverified,No,No(状態数・遷移仮定),将来候補(K-R4),T10は設計のみ
+11. 予想外度型 (U=Z-p),Yes,Yes,Yes,Partial(Codex K-N3/4行動),Partial,Yes(前方p較正時),**高(B01/D01)**,G-H02(RE24統制後)は非有意
+12. 順序付き履歴 (DL Transformer/GRU),Yes,Yes,Yes,No(TRF-M06=-0.00046),No(D-08不採用),Yes(Causal Mask時),記述・比較用のみ,CKA=0.9031だが流れ指標不適
+13. 多次元ベクトル (明示/潜在),Yes,Yes,Yes,No(未来R2~0),No,Yes(尺度固定時),**中(K-R5可視化用)**,第2層表現としてのみ使用

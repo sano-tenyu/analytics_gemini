@@ -1,0 +1,4 @@
+track,total_hypotheses,wait_independent_conf,exploratory_candidate,limited_assoc,no_clear_assoc,inconclusive_power_or_meas,unidentifiable,falsified_high_prec,notes
+Codex_Registry,116,40,5,9,53,9,0,0,HYPOTHESIS_REGISTRY.csv 全116行を保持
+Gemini_Ledger,14,2,0,2,6,2,2,0,G-H01..G-H14 (Q22-26修正反映)
+Total_Unified,130,42,5,11,59,11,2,0,重複計上なし・独立確認前の暫定分類
