@@ -1,4 +1,4 @@
-"""Setup-Transfer-3 / Remediation-III: Retrosheet ZIP CLI with QA-1 schema isolation, QA-2 hard lock, and 1-time release."""
+"""Setup-Transfer-3 / Remediation-IV: Retrosheet ZIP CLI with header-level QA-1 schema, single-FD hash, and crash-safe 1-time ledger."""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,7 @@ import fcntl
 import hashlib
 import io
 import json
+import math
 import os
 import stat
 import sys
@@ -30,18 +31,43 @@ from src.g_blind_qa.qa_aggregator import (
 from src.g_blind_qa.retrosheet_parser import reject_velocity_columns
 
 _DEFAULT_CONTRACT = ROOT / "output" / "G_K_N5_Blind_QA_Setup_Input_Output_Contract.json"
+_FIXED_PROD_LEDGER = Path("/var/lib/blind_qa/release_ledger.txt")
 _FORBIDDEN_PATH_TOKENS = ("final360", "final_360", "mixed", "combined", "all_games", "all_season")
 _MAX_ZIP_BYTES = 128 * 1024 * 1024
 _MAX_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
 
-QA1_ALLOWED_PLAY_COLUMNS: frozenset[str] = frozenset({
-    "gid", "pn", "inning", "top_bot", "vis_home", "batteam", "pitteam",
-    "score_v", "score_h", "batter", "pitcher", "pitches", "nump", "pa",
+QA1_REQUIRED_PLAY_COLUMNS: frozenset[str] = frozenset({
+    "gid", "pn", "inning", "top_bot", "batteam", "pitteam",
+    "score_v", "score_h", "outs_pre", "outs_post", "pitches", "nump", "pa", "gametype",
+})
+
+QA1_ALLOWED_PLAY_COLUMNS: frozenset[str] = QA1_REQUIRED_PLAY_COLUMNS | frozenset({
+    "vis_home", "batter", "pitcher",
     "single", "double", "triple", "hr", "walk", "iw", "hbp", "k",
     "sh", "sf", "fc", "roe", "xi", "othout", "noout", "gdp", "othdp", "tp",
-    "outs_pre", "outs_post", "br1_pre", "br2_pre", "br3_pre",
-    "br1_post", "br2_post", "br3_post", "runs", "gametype", "pbp",
+    "br1_pre", "br2_pre", "br3_pre", "br1_post", "br2_post", "br3_post", "runs", "pbp",
 })
+
+QA1_FORBIDDEN_PLAY_COLUMNS: frozenset[str] = frozenset({
+    "p_pre", "p_available_date", "pa_start_date", "u_exposure", "u_val", "u",
+})
+
+QA1_ALLOWED_GAMEINFO_COLUMNS: frozenset[str] = frozenset({
+    "gid", "visteam", "hometeam", "site", "date", "number", "starttime", "timeofgame",
+    "innings", "tiebreaker", "forfeit", "suspend", "gametype", "vruns", "hruns", "pbp", "season",
+})
+
+
+def _parse_finite_int(val: object, allow_empty: bool = False) -> int | None:
+    s = str(val if val is not None else "").strip()
+    if s == "":
+        if allow_empty:
+            return None
+        raise ValueError("empty integer field")
+    f = float(s)
+    if not math.isfinite(f) or f != math.trunc(f):
+        raise ValueError("non-finite or non-integer value")
+    return int(f)
 
 
 def _load_and_verify_contract(contract_path: Path, expected_sha256: str | None = None) -> tuple[dict, str]:
@@ -50,6 +76,34 @@ def _load_and_verify_contract(contract_path: Path, expected_sha256: str | None =
     if expected_sha256 is not None and actual_sha != expected_sha256:
         raise ContractStop("CODE_HASH_MISMATCH")
     return json.loads(raw.decode("utf-8")), actual_sha
+
+
+def _verify_approval_binding(
+    approval_manifest_path: Path | None,
+    expected_manifest_sha256: str | None,
+    qa_stage: str,
+    year: int,
+    input_sha: str,
+    contract_sha: str,
+) -> dict | None:
+    """Verify external read-only approval manifest binding stage, season, input SHA, and contract SHA."""
+    if approval_manifest_path is None:
+        return None
+    raw = _open_verified_regular_file(approval_manifest_path)
+    actual_m_sha = hashlib.sha256(raw).hexdigest()
+    if expected_manifest_sha256 is None or actual_m_sha != expected_manifest_sha256:
+        raise ContractStop("APPROVAL_MANIFEST_HASH_MISMATCH")
+    manifest = json.loads(raw.decode("utf-8"))
+    if (
+        manifest.get("qa_stage") != qa_stage
+        or manifest.get("season") != year
+        or manifest.get("input_sha256") != input_sha
+        or manifest.get("contract_sha256") != contract_sha
+        or not manifest.get("approval_id")
+        or not manifest.get("output_spec_id")
+    ):
+        raise ContractStop("APPROVAL_BINDING_MISMATCH")
+    return manifest
 
 
 def _open_verified_regular_file(path: Path, allowed_root: Path | None = None) -> bytes:
@@ -85,18 +139,29 @@ def _open_verified_regular_file(path: Path, allowed_root: Path | None = None) ->
             os.close(fd)
 
 
-def load_retrosheet_zip_rows(
+def _validate_qa1_play_row(row: dict) -> None:
+    if not str(row.get("gid", "") or "").strip():
+        raise ValueError("missing gid")
+    for req_int in ("pn", "inning", "top_bot", "score_v", "score_h", "outs_pre", "outs_post", "pa", "nump"):
+        _parse_finite_int(row.get(req_int), allow_empty=False)
+    for opt_int in ("runs", "vis_home"):
+        if opt_int in row:
+            _parse_finite_int(row.get(opt_int), allow_empty=True)
+
+
+def _load_retrosheet_zip_rows_with_sha(
     zip_path: Path,
     year: int,
     qa_stage: str = "blind_qa_1",
     synthetic_only: bool = True,
     allowed_root: Path | None = None,
-) -> tuple[list[dict], dict]:
-    """Load regular-season plays and gameinfo with strict member allowlist and QA-1 column projection."""
+) -> tuple[list[dict], dict, str]:
+    """Load and validate Retrosheet ZIP from a single verified open, returning (plays, game_meta, input_sha256)."""
     if year not in {2022, 2023, 2024, 2025}:
         raise ContractStop("UNAPPROVED_YEAR_PARTITION")
 
     raw_bytes = _open_verified_regular_file(zip_path, allowed_root=allowed_root)
+    input_sha = hashlib.sha256(raw_bytes).hexdigest()
 
     try:
         with zipfile.ZipFile(io.BytesIO(raw_bytes), "r") as zf:
@@ -112,7 +177,6 @@ def load_retrosheet_zip_rows(
                     raise ContractStop("ARCHIVE_SYMLINK_DENIED")
                 if info.filename in seen_names:
                     raise ContractStop("SCHEMA_DENIED")
-                # II11: Reject any unregistered archive member
                 if info.filename not in allowed_members:
                     raise ContractStop("UNREGISTERED_ARCHIVE_MEMBER")
                 seen_names.add(info.filename)
@@ -127,26 +191,48 @@ def load_retrosheet_zip_rows(
                 reader = csv.DictReader(io.TextIOWrapper(pf, encoding="utf-8"))
                 if not reader.fieldnames:
                     raise ContractStop("SCHEMA_DENIED")
+                field_set = set(reader.fieldnames)
                 reject_velocity_columns(reader.fieldnames)
+
                 if qa_stage == "blind_qa_2":
                     required_p = {"p_pre", "pa_start_date", "p_available_date"}
-                    if not required_p <= set(reader.fieldnames):
+                    if not required_p <= field_set:
                         raise ContractStop("MISSING_AUTHENTICATED_P_PRE")
                     plays = [row for row in reader if row.get("gametype") == "regular"]
                 else:
-                    # II02: QA-1 never retains p_pre / U / p-date columns in parsed records
-                    keep_cols = [c for c in reader.fieldnames if c in QA1_ALLOWED_PLAY_COLUMNS]
-                    plays = [
-                        {c: row[c] for c in keep_cols}
-                        for row in reader
-                        if row.get("gametype") == "regular"
-                    ]
+                    # III03: Reject forbidden p/U columns AND unknown columns at header BEFORE reading rows
+                    if field_set & QA1_FORBIDDEN_PLAY_COLUMNS:
+                        raise ContractStop("FORBIDDEN_QA1_COLUMN")
+                    if not QA1_REQUIRED_PLAY_COLUMNS <= field_set:
+                        raise ContractStop("READ_DENIED")
+                    if not field_set <= QA1_ALLOWED_PLAY_COLUMNS:
+                        raise ContractStop("UNKNOWN_QA1_COLUMN")
+                    plays = []
+                    for row in reader:
+                        if None in row:
+                            raise ContractStop("READ_DENIED")
+                        # III05: Validate all rows (even non-leadoff) for finite integer types
+                        _validate_qa1_play_row(row)
+                        if row.get("gametype") == "regular":
+                            plays.append(row)
 
             game_meta: dict[str, dict] = {}
             if games_name in seen_names:
                 with zf.open(games_name) as gf:
                     g_reader = csv.DictReader(io.TextIOWrapper(gf, encoding="utf-8"))
+                    if not g_reader.fieldnames:
+                        raise ContractStop("SCHEMA_DENIED")
+                    g_fields = set(g_reader.fieldnames)
+                    reject_velocity_columns(g_reader.fieldnames)
+                    if qa_stage == "blind_qa_1":
+                        # III04: Enforce strict gameinfo header schema (no p_pre/U/unknown columns)
+                        if g_fields & QA1_FORBIDDEN_PLAY_COLUMNS:
+                            raise ContractStop("FORBIDDEN_QA1_COLUMN")
+                        if not g_fields <= QA1_ALLOWED_GAMEINFO_COLUMNS:
+                            raise ContractStop("UNKNOWN_QA1_COLUMN")
                     for grow in g_reader:
+                        if None in grow:
+                            raise ContractStop("READ_DENIED")
                         game_meta[str(grow.get("gid", ""))] = grow
     except ContractStop:
         raise
@@ -155,6 +241,19 @@ def load_retrosheet_zip_rows(
 
     if synthetic_only and any(not str(r.get("gid", "")).startswith("TEST-") for r in plays):
         raise ContractStop("REAL_DATA_DENIED_IN_SYNTHETIC_MODE")
+    return plays, game_meta, input_sha
+
+
+def load_retrosheet_zip_rows(
+    zip_path: Path,
+    year: int,
+    qa_stage: str = "blind_qa_1",
+    synthetic_only: bool = True,
+    allowed_root: Path | None = None,
+) -> tuple[list[dict], dict]:
+    plays, game_meta, _sha = _load_retrosheet_zip_rows_with_sha(
+        zip_path, year=year, qa_stage=qa_stage, synthetic_only=synthetic_only, allowed_root=allowed_root
+    )
     return plays, game_meta
 
 
@@ -173,7 +272,6 @@ def _commit_report_and_audit(
     audit_file: Path,
     audit_payload: str,
 ) -> None:
-    """II08/R23: Stage report privately so `out_file` is never visible before `audit_file` succeeds."""
     out_file.parent.mkdir(parents=True, exist_ok=True)
     audit_file.parent.mkdir(parents=True, exist_ok=True)
     if out_file.exists() or audit_file.exists():
@@ -192,33 +290,37 @@ def _commit_report_and_audit(
             raise
 
 
-def _check_and_reserve_one_time_release(
-    ledger_path: Path,
-    release_key: str,
-) -> None:
-    """II05: Persistent flock-protected one-time disclosure check across output destinations."""
+def _reserve_release_key(ledger_path: Path, release_key: str) -> None:
+    """Atomically reserve `PENDING:<key>` under flock; reject if PENDING or COMMITTED already exists."""
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     with ledger_path.open("a+", encoding="utf-8") as fh:
         fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
         try:
             fh.seek(0)
-            existing = {line.strip() for line in fh if line.strip()}
-            if release_key in existing:
-                raise ContractStop("DUPLICATE_RELEASE_DENIED")
+            lines = [ln.strip() for ln in fh if ln.strip()]
+            for ln in lines:
+                if ln in {release_key, f"PENDING:{release_key}", f"COMMITTED:{release_key}"}:
+                    raise ContractStop("DUPLICATE_RELEASE_DENIED")
+            fh.write(f"PENDING:{release_key}\n")
+            fh.flush()
+            os.fsync(fh.fileno())
         finally:
             fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
-def _record_one_time_release(ledger_path: Path, release_key: str) -> None:
-    ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    with ledger_path.open("a+", encoding="utf-8") as fh:
+def _finalize_release_key(ledger_path: Path, release_key: str, committed: bool) -> None:
+    """Replace PENDING:<key> with COMMITTED:<key> on success, or remove PENDING:<key> on clean rollback."""
+    with ledger_path.open("r+", encoding="utf-8") as fh:
         fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
         try:
+            lines = [ln.strip() for ln in fh if ln.strip()]
+            new_lines = [ln for ln in lines if ln != f"PENDING:{release_key}"]
+            if committed:
+                new_lines.append(f"COMMITTED:{release_key}")
             fh.seek(0)
-            existing = {line.strip() for line in fh if line.strip()}
-            if release_key in existing:
-                raise ContractStop("DUPLICATE_RELEASE_DENIED")
-            fh.write(release_key + "\n")
+            fh.truncate()
+            if new_lines:
+                fh.write("\n".join(new_lines) + "\n")
             fh.flush()
             os.fsync(fh.fileno())
         finally:
@@ -235,10 +337,14 @@ def run_blind_qa_cli(
     expected_contract_sha256: str | None = None,
     allowed_root: Path | None = None,
     release_ledger_path: Path | None = None,
+    approval_manifest_path: Path | None = None,
+    expected_manifest_sha256: str | None = None,
 ) -> dict:
-    """Execute blinded QA summary with strict QA-1/QA-2 separation and one-time release enforcement."""
+    """Execute blinded QA summary with strict header validation, single-FD hash, and crash-safe 1-time ledger."""
     contract, contract_sha = _load_and_verify_contract(contract_path, expected_sha256=expected_contract_sha256)
     if mode == "production":
+        if release_ledger_path is not None:
+            raise ContractStop("LEDGER_OVERRIDE_FORBIDDEN")
         approval = contract.get("approval", {})
         if not (approval.get("live_qa", False) and approval.get("vm_built", False)):
             raise ContractStop("PRODUCTION_MODE_UNAPPROVED")
@@ -248,26 +354,34 @@ def run_blind_qa_cli(
             raise ContractStop("PRODUCTION_MODE_UNAPPROVED")
         if contract.get("vm_isolation_policy", {}).get("network_during_qa") != "disabled":
             raise ContractStop("NETWORK_DENIED")
-        if expected_contract_sha256 is None:
-            raise ContractStop("CONTRACT_HASH_REQUIRED")
+        if expected_contract_sha256 is None or approval_manifest_path is None:
+            raise ContractStop("APPROVAL_MANIFEST_REQUIRED")
     elif mode != "synthetic":
         raise ContractStop("MODE_DENIED")
 
     if qa_stage not in {"blind_qa_1", "blind_qa_2"}:
         raise ContractStop("MODE_DENIED")
 
-    plays, game_meta = load_retrosheet_zip_rows(
+    plays, game_meta, input_sha = _load_retrosheet_zip_rows_with_sha(
         zip_path, year=year, qa_stage=qa_stage, synthetic_only=(mode == "synthetic"), allowed_root=allowed_root
     )
+    _verify_approval_binding(
+        approval_manifest_path, expected_manifest_sha256, qa_stage, year, input_sha, contract_sha
+    )
 
-    input_sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
-    ledger_file = release_ledger_path or (
-        (allowed_root.resolve() / ".blind_qa_release_ledger.txt")
-        if allowed_root is not None
-        else (output_dir.resolve().parent / ".blind_qa_release_ledger.txt")
+    ledger_file = (
+        _FIXED_PROD_LEDGER
+        if mode == "production"
+        else (
+            release_ledger_path
+            or (
+                (allowed_root.resolve() / ".blind_qa_release_ledger.txt")
+                if allowed_root is not None
+                else (output_dir.resolve().parent / ".blind_qa_release_ledger.txt")
+            )
+        )
     )
     release_key = f"{year}:{qa_stage}:{mode}:{input_sha}"
-    _check_and_reserve_one_time_release(ledger_file, release_key)
 
     by_game: dict[str, list[dict]] = {}
     for row in plays:
@@ -309,7 +423,6 @@ def run_blind_qa_cli(
             sup, meas = build_ic02a_opportunities(rows, season=year, game_meta=game_meta.get(gid))
             all_sup.extend(sup)
             all_meas.extend(meas)
-        # II03: Reject QA-2 if zero valid authenticated p_pre / U records exist
         if not any(r.u_exposure is not None for r in all_sup):
             raise ContractStop("MISSING_AUTHENTICATED_P_PRE")
         sup_sum = summarize_support_blinded(all_sup, season=year, min_cell=min_cell)
@@ -341,11 +454,17 @@ def run_blind_qa_cli(
         "contract_sha256": contract_sha,
         "decision": "allow",
     }
-    _commit_report_and_audit(
-        out_file, json.dumps(payload, ensure_ascii=True, indent=2),
-        audit_file, json.dumps(audit_entry, ensure_ascii=True) + "\n",
-    )
-    _record_one_time_release(ledger_file, release_key)
+
+    _reserve_release_key(ledger_file, release_key)
+    try:
+        _commit_report_and_audit(
+            out_file, json.dumps(payload, ensure_ascii=True, indent=2),
+            audit_file, json.dumps(audit_entry, ensure_ascii=True) + "\n",
+        )
+    except Exception:
+        _finalize_release_key(ledger_file, release_key, committed=False)
+        raise
+    _finalize_release_key(ledger_file, release_key, committed=True)
     return payload
 
 
@@ -369,7 +488,6 @@ def main(argv: list[str] | None = None) -> int:
             allowed_root=args.allowed_root,
         )
     except ContractStop as exc:
-        # II09: Sanitized structured reason on stderr with zero traceback
         print(json.dumps({"status": "DENIED", "reason": str(exc)}, ensure_ascii=True), file=sys.stderr)
         return 1
     except OSError:

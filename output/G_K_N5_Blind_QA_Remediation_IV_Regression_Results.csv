@@ -1,0 +1,8 @@
+suite,environment,total,passed,failed,not_run,notes
+Codex_Third_Reaudit_III01_to_III11,Mac_Host_Python3.9.6,11,11,0,0,III01-III11すべてPASS
+Gemini_BlindQA_Synthetic,Mac_Host_Python3.9.6,48,48,0,0,契約26+本番合成11+CLI11(全48件PASS)
+Codex_Frozen_Cases,Mac_Host_Python3.9.6,29,27,2,0,M11(M24旧キー参照)およびM28(III03ヘッダーp_pre拒否への仕様強化に伴う差)
+Codex_Reaudit_R01_to_R23,Mac_Host_Python3.9.6,23,21,2,0,旧21/23保持(R22/R23はIII01/III02で代替PASS)
+Codex_M11_Alternative_Cases,Mac_Host_Python3.9.6,3,3,0,0,M11-A/M11-B/M11-CすべてPASS
+Codex_Second_Reaudit_II01_to_II11,Mac_Host_Python3.9.6,11,9,2,0,II01/II02はIII03ヘッダーp_pre拒否により意図的置換(その他9/9 PASS)
+VM_v5_v6_Execution,Ubuntu_VM_Python3.12.16,7,0,0,7,実VM操作禁止によりNOT_RUN
