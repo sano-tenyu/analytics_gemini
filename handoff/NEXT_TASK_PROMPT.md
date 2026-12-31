@@ -1,11 +1,11 @@
 # NEXT TASK PROMPT
 
-次工程は **`K-N5-Blind-QA`**（独立確認前の盲検品質監査本番）です。
-詳細は [G_K_N5_Blind_QA_Setup_Next_Task.md](../output/G_K_N5_Blind_QA_Setup_Next_Task.md) および [G_K_N5_Blind_QA_Setup_Researcher_Approval.md](../output/G_K_N5_Blind_QA_Setup_Researcher_Approval.md) を参照してください。
+次の工程へ進む前に、**研究者によるUTM導入・Ubuntu 24.04 ARM64 VM構築・実環境拒否試験**が必要です。
+詳細は [G_K_N5_Blind_QA_Setup_VM_Build_Addendum_v1.md](../output/G_K_N5_Blind_QA_Setup_VM_Build_Addendum_v1.md) を参照してください。
 
-**着手前ゲート（すべて研究者の完了・承認が必須）**:
-1. ホストMac上にUTM + Ubuntu 24.04 ARM64 VMが構築され、`VM01`–`VM04` の実環境拒否試験に合格していること。
-2. 参照年度（案A: 2022参照 / 2023–2025確認、または案B）および独立公式照合資料の有無が決定していること。
-3. 「QA限定アクセス」「実データのVM搬入（`final_360` 除外）」「Blind-QA実行」が明示承認されていること。
+**次工程への着手前ゲート**:
+1. 研究者がホスト側で `scripts/vm_host_prepare_and_verify.zsh` を実行し、UTM導入および Ubuntu 24.04 ARM64 VM（4コア / 6GB / 40GB / Python 3.12 venv）を構築すること。
+2. VMのネットワーク・クリップボード・D&Dを無効化し、VM内で `scripts/vm_guest_rejection_tests.sh`（`VM01`–`VM04` + 26契約テスト + ダミーQA）を合格させること。
+3. 本番用QA処理（`Pre-3`〜`Pre-6`：合成Retrosheetデータでの単体テストまで）の実装承認、および `G05`–`G07`（独立公式照合資料整備 vs `UNMEASURED` 進行）の方針決定を行うこと。
 
-上記が満たされるまで、2022–2025年個票へのアクセス・`K-N5-Blind-QA`・期待値モデル学習・`K-N5`・`G-Validation` を開始してはならない。
+上記と研究者の限定搬入・Blind-QA実行承認が完了するまで、2022–2025年実データの搬入・閲覧・学習・検定は禁止です。
