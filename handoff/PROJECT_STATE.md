@@ -2,7 +2,7 @@
 
 - **最終更新日**: `2026-12-31`
 - **現在ブランチ**: `development_gemini_11`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: **`K-N5-Blind-QA-Setup` 完了**（`output/G_K_N5_Blind_QA_Setup_Final_Report.md`）。仮想化ソフト未導入のため専用VMは未構築（`vm_built: false`）、実環境拒否試験（`VM01`–`VM04`）は `NOT_RUN_VM_UNBUILT`。`K-N5-Blind-QA`・期待値モデル学習・`K-N5`・`G-Validation` は研究者承認待ちで保留。
+- **現在工程**: **`K-N5-Blind-QA-Setup` 追補完了（研究者GUI/管理者操作待ちで停止）**（[G_K_N5_Blind_QA_Setup_VM_Build_Addendum_v1.md](../output/G_K_N5_Blind_QA_Setup_VM_Build_Addendum_v1.md)）。案A（2022参照→2023–2025確認）採用済み。ダミーQA実行（`DUMMY_QA_PASS`）・公式照合資料監査・本番QA不足仕様整理を完了。UTM未導入のため専用VMは未構築（`vm_built: false`）、実環境拒否試験は `NOT_RUN_VM_UNBUILT`。`K-N5-Blind-QA`・期待値モデル学習・`K-N5`・`G-Validation` は保留。
 
 ---
 
