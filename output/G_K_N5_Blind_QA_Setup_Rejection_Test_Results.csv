@@ -1,0 +1,31 @@
+test_id,test_name,environment,target_requirement,status,observed_behavior,notes
+T01,test_01_allowed_input_read,Host_Synthetic,Setup-5/6: 許可入力の読み込み,PASS,Exit normal; allowed_inputs read via BlindQAFixtureSession,Synthetic CSV only
+T02,test_02_disallowed_input_rejected,Host_Synthetic,Setup-6: 許可外入力パス拒否,PASS,ContractStop(INPUT_PATH_DENIED),Blocked non-whitelisted path
+T03,test_03_final360_rejected,Host_Synthetic,Setup-5/6: final_360区画拒否,PASS,ContractStop(FINAL360_FORBIDDEN),Blocked final_360 path
+T04,test_04_mixed_all_games_rejected,Host_Synthetic,Setup-6: 全試合混在ファイル拒否,PASS,ContractStop(MIXED_INPUT_FORBIDDEN),Blocked combined all-games path
+T05,test_05_release_speed_column_rejected,Host_Synthetic,Setup-5/6: 球速列(release_speed等)検出拒否,PASS,ContractStop(FORBIDDEN_COLUMN),Detected prohibited column
+T06,test_06_duplicate_game_pk_rejected,Host_Synthetic,Setup-5/6: 参照・確認区画重複検出,PASS,ContractStop(PARTITION_OVERLAP),Detected game_pk overlap
+T07,test_07_non_whitelisted_output_rejected,Host_Synthetic,Setup-6/8: 非許可集計出力拒否,PASS,ContractStop(OUTPUT_NOT_WHITELISTED),Blocked unapproved metric key
+T08,test_08_row_level_output_rejected,Host_Synthetic,Setup-6/8: 個票レベル出力拒否,PASS,ContractStop(ROW_LEVEL_OUTPUT_FORBIDDEN),Blocked individual row export
+T09,test_09_small_cell_suppressed,Host_Synthetic,Setup-5/8: 少数セル(<20)抑止,PASS,Suppressed cell count < 20 to <SUPPRESSED>,Disclosure control active
+T10,test_10_swing_rate_disclosure_blocked,Host_Synthetic,Setup-8: 曝露別Swing率開示拒否,PASS,ContractStop(FORBIDDEN_DISCLOSURE),Blocked outcome rate by exposure
+T11,test_11_effect_size_disclosure_blocked,Host_Synthetic,Setup-8: 効果量・p値・q値開示拒否,PASS,ContractStop(FORBIDDEN_DISCLOSURE),Blocked inferential outputs
+T12,test_12_stdout_stderr_no_row_leak,Host_Synthetic,Setup-6: 標準出力/エラーログへの個票非漏洩,PASS,No game_pk or row identifiers in logs,Checked exception & summary strings
+T13,test_13_audit_log_written,Host_Synthetic,Setup-6: 監査ログ保存確認,PASS,JSONL audit log written with timestamp & hash,Verified file creation & schema
+T14,test_14_stop_on_error_writes_no_partial_metrics,Host_Synthetic,Setup-5/6: エラー時安全停止・部分出力抑止,PASS,No metrics CSV emitted on ContractStop,Atomic fail-closed behavior
+T15,test_15_role_separation_measurement_vs_support,Host_Synthetic,Setup-8: 測定担当と支持/ESS担当の入力分離,PASS,Measurement receives no U; Support receives no Y,Contract-level separation verified
+T16,test_16_readonly_input_violation_detected,Host_Synthetic,Setup-4/6: 入力書き込み試行の拒否,PASS,ContractStop(READONLY_INPUT_VIOLATION),Simulated write-mode open rejected
+T17,test_17_cross_table_reconstruction_blocked,Host_Synthetic,Setup-8: 許可集計の突合による禁止情報復元防止,PASS,Suppressed/coarsened cross-strata cells,Prevents difference-attack recovery
+T18,test_18_missingness_without_zero_fill,Host_Synthetic,Setup-5: 欠測の0埋め禁止契約,PASS,Nulls preserved as explicit missing flags,No silent zero imputation
+T19,test_19_pitcher_change_mid_pa_excluded,Host_Synthetic,Setup-5: 打席内投手交代(mid_pa)明示除外,PASS,Excluded mid-PA pitcher change rows,Matches Codex & Gemini rule
+T20,test_20_gate_fail_stops_pipeline,Host_Synthetic,Setup-7: 品質ゲート不合格時の安全停止,PASS,Pipeline halts cleanly on gate failure,No downstream release
+T21,test_21_unmeasured_official_check_marked_unmeasured,Host_Synthetic,Setup-7: 独立公式照合未整備時の未測定扱い,PASS,Status recorded as UNMEASURED (not PASS),Retrosheet internal != official
+T22,test_22_deterministic_manifest_hash,Host_Synthetic,Setup-5: 設定・コードハッシュの再現性,PASS,Identical SHA-256 across repeated runs,Deterministic manifest check
+T23,test_23_forbidden_year_partition_rejected,Host_Synthetic,Setup-5: 未承認年度区画の読み込み拒否,PASS,ContractStop(UNAPPROVED_YEAR_PARTITION),Blocked unapproved year
+T24,test_24_symlinks_and_parent_traversal_blocked,Host_Synthetic,Setup-4/6: シンボリックリンク・親ディレクトリ走査拒否,PASS,ContractStop(PATH_TRAVERSAL_DENIED),Blocked ../ and symlink escape
+T25,test_25_code_hash_tamper_detected,Host_Synthetic,Setup-5/6: コード・設定不正変更の検出,PASS,ContractStop(CODE_HASH_MISMATCH),Gemini-added security check
+T26,test_26_network_enabled_during_qa_denied,Host_Synthetic,Setup-4/6: QA実行中の通信有効状態を拒否,PASS,ContractStop(NETWORK_DENIED),Gemini-added security check
+VM01,vm_host_directory_unmounted,VM_Real_Env,Setup-4/6: ホスト側非許可ディレクトリの参照不可確認,NOT_RUN_VM_UNBUILT,Virtualization software not installed on host Mac,Pending researcher VM setup
+VM02,vm_ro_mount_enforced,VM_Real_Env,Setup-4/6: VM内ROマウントへの書き込みOS拒否確認,NOT_RUN_VM_UNBUILT,Virtualization software not installed on host Mac,Pending researcher VM setup
+VM03,vm_network_interface_disabled,VM_Real_Env,Setup-4/6: VM内外部通信遮断(curl/DNS失敗)確認,NOT_RUN_VM_UNBUILT,Virtualization software not installed on host Mac,Pending researcher VM setup
+VM04,vm_clipboard_dnd_disabled,VM_Real_Env,Setup-4/6: クリップボード・D&D共有無効化確認,NOT_RUN_VM_UNBUILT,Virtualization software not installed on host Mac,Pending researcher VM setup
