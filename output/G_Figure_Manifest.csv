@@ -1,0 +1,7 @@
+figure_id,file_path,layer,data_partition,source_script_or_json,what_it_shows,cannot_be_claimed
+fig1,output/figures/fig1_latent_pca_and_direction.png,第2層(探索表現),2026_train (Forward Test 551G / 41,411PA),scripts/run_g_review_integration.py,直交化潜在ベクトルz_perpの2D PCAとTop/Bottom20% RE24群の重心コサイン類似度分布,入力自己符号化による分離であり流れの実在証明ではない(M06差=-0.0028)
+fig2,output/figures/fig2_game_trajectory.png,第2層(探索軌跡),2026_train (サンプル2試合),scripts/run_g_review_integration.py,試合内PA順のステップ変位||z_t - z_{t-1}||と半回終了・投手交代時点,軌跡の跳躍を流れの発生や反転と断定できない(交代・状態変化を含む)
+fig3,output/figures/fig3_effect_sizes_forest.png,第3層(実証関連),2026_train (G-Correction-Final JSON),scripts/run_g_review_integration.py,G-H01/G-H06/G-H08/G-H12の1SD・群差換算効果量と95%CI,独立再現未完了。G-H12は検出力不足(MDE=12.42pp)
+fig4,output/figures/fig4_dl_model_comparison.png,第2/3層(モデル比較),2026_train (Forward 551G & GKF 1,377G),scripts/generate_kn6_pre_figures.py,5シード平均LogLoss比較(M00/M02/M05_GRU/M05_TRF/M06),LL(TRF)-LL(M06)=-0.00046の微小差を流れの証明としない
+fig5,output/figures/fig5_mc_calibration_summary.png,方法監査(合成較正),合成データ (2,000反復×5条件),scripts/generate_kn6_pre_figures.py,CR1(4.35%; Wilson上限5.33%) vs Boot(6.35%) vs S09(100%)の棄却率,DML+CR1単独ではS09(当日調子A2)を排除できない
+fig6,output/figures/fig6_gh10_local_projections.png,第3層(持続性),2026_train (1,377G; h1..h5),scripts/generate_kn6_pre_figures.py,G-H10 Local Projections h=1..5のRE24残差スロープ推移,持続的減衰曲線は存在しない

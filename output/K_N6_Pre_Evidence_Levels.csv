@@ -1,0 +1,11 @@
+track_or_hypothesis,level_1_describe_history,level_2_distinguish_history,level_3_cond_assoc_given_S,level_4_oos_predictive_gain,level_5_multi_horizon_persist,level_6_independent_replication,level_7_exclude_alternatives,level_8_causal_psych_mechanism,overall_provisional_status
+Codex_F_36_Legacy,Yes,Yes,Partial(5/36探索),No(Jで未再現),No,No(同一2026),No,No,探索的支持候補(5)/未確認(26)/不足(5)
+Codex_K_R3_4_TeamVector,Yes,Yes,Partial(初球Swing),No(1-5PA改善0),No,No,No,No,記述表現のみ・持続未確立
+Codex_K_R3_5_Pitcher,Yes,Yes,Partial(PM13無失点),Limited(複合登板),No(中間h未確認),No,No(球速91.5%縮小),No,限定候補(球速除外後要再検証)
+Codex_K_R3_7_Temporal,Yes,Yes,No(30比較BH後0),No(主140/60改善0),No,No,No,No,明確な関連未確認
+Codex_K_N3_N4_Correction,Yes,Yes,Partial(K-N3 +1.613pt; K-N4-Corr q=0.6054),No(出塁非有意),No,No(K-N5待ち),No,No,独立確認待ち(補正後非有意含む)
+Gemini_G_H01_Outcome,Yes,Yes,No(y_re24 p=0.677; y_reach p=0.476),No,No(LP h1..5ゼロ),No(2026_trainのみ),No,No,明確な関連未確認
+Gemini_G_H06_PinchEscape_FPS,Yes,Yes,Yes(a_fps_strict -2.534pp; q=0.02225),No(行動のみ),No(先頭PAのみ),No(K-N5/G-Val待ち),Partial(A3遮断・A5未分離),No,限定的な関連(行動のみ・独立確認待ち)
+Gemini_G_H08_RE24_FPS,Yes,Yes,Yes(a_fps_strict +1.182pp/1SD; q=0.00185),No(結果不変),No,No(K-N5/G-Val待ち),No(S09当日調子A2残存),No,限定的な関連(行動のみ・A2交絡注記)
+Gemini_G_H12_3_2_Boundary,Yes,Yes,No(p=0.922; MDE=12.42pp),No,No,No,High(3-2境界だが検出力不足),No,検出力不足による判定不能
+Gemini_G_H13_H14_DL_Vector,Yes,Yes,No(M06対照と実質無差),No(TRF-M06=-0.00046; 未来R2~0),No,No,No(入力自己符号化),No,明確な関連未確認(流れ指標不採用)

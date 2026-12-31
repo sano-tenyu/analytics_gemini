@@ -1,0 +1,7 @@
+issue_id,category,description,impact_on_conclusions,required_resolution,owner_phase
+UI-01,データ未共有,2022-2025年未使用年度データおよびK-N1/N4/N5詳細CSVがresearch_shared/stage2に未配置,独立再現(G-Validation/K-N5)が未実施で全結論が暫定,K-N5-Blind-QA-Pre完了と研究者承認後の共有,Codex / 研究者
+UI-02,不足列,2026_trainにevent_timestamp_utc・launch_angle・exit_velocity・umpire_idが未収録,G-H04(Hawkes)とG-H12(打球境界)が未実施,K-N1公式PBP/Statcast統合列の提供可否判断,Codex K-N1
+UI-03,未観測交絡(A2),S09(当日調子U_day)下でDML+CR1のFPRが100%,G-H08(+1.182pp/1SD)が心理的流れか当日調子か未分離,攻守境界(G-H06)・打球境界・選手固定効果での検証,G-Validation / K-N5
+UI-04,比較群差(Q26),G-H06(RISP脱出 vs 通常無失点)とCodex A10/P03の比較群・厳格仕様が異なる,両者の効果量を同一仮説として合算不可,共通対照仕様での再照合または別仮説としての独立確認,Codex / Gemini
+UI-05,検出力不足,G-H12(3-2フルカウント次打席)はMDE=12.42pp(必要8,479G)で効果の不存在も未確認,境界実験による因果識別が未達,複数年度統合または打球境界指標での再設計,G-Validation(将来)
+UI-06,DL予測差と表現,5シードCKA=0.9031だがM05_TRF-M06=-0.00046・delta_R=-0.0028で流れ表現未確立,DL潜在空間を流れ指標として採用不可(D-08),行動目的マルチタスクやContrastive比較は将来のK-R5で再検討,K-R5 / Gemini
