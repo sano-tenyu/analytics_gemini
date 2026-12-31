@@ -1,0 +1,19 @@
+id,severity,codex_reaudit_status,remediation_ii_status,synthetic_evidence,remaining_gap
+C01,Critical,部分解消,部分解消,O_NOFOLLOW単一オープン+R15/R16+test_07 PASS,独立外部読取専用承認ファイル・物理区画バインドはVM/運用側で未構築
+C02,Critical,部分解消,部分解消,M24+M11-C+R13(QA-1分離) PASS,QA-2は同一プロセス内生成でありOS別アカウントACLは未構築
+C03,Critical,部分解消,部分解消,R17-R20(閉じたスキーマ)+M28 PASS,窓口横断の累積公開予算・多段階差分抑止の運用審査が必要
+H01,High,部分解消,解消(合成範囲),M07-M09/M19/M20/M11-A/R01/R02 PASS,実Retrosheet原版のpn連番保証は実QA-1で確認予定
+H02,High,部分解消,解消(合成範囲),M10/M12/M16-M18/R01/R02 PASS,中断再開区間の実データ例外は実QA-1で確認予定
+H03,High,部分解消,解消(合成範囲),M01-M06/R03(部分actor欠測) PASS,公式辞書照合はG05-G07に依存(UNMEASURED)
+H04,High,部分解消,解消(合成範囲),M21/M22/R07-R11/R13/R14 PASS,2022参照モデルの凍結p成果物接続はReference-Model承認後
+H05,High,部分解消,解消(合成範囲),M23/R04(アウト増のみ除外)/R05/R06(相反除外) PASS,実Retrosheet終端イベント辞書との照合は実QAで確認予定
+H06,High,部分解消,部分解消(VM未実施),vm_guest_rejection_tests.sh改修・bash -n/45テスト準備完了,実VMでのVM01-07実行およびUTM D&D確認はNOT_RUN
+H07,High,部分解消,部分解消,R16+ZIP展開512MB上限+重複メンバー拒否 PASS,全CSV列の厳格型スキーマと年度×用途の外部承認バインドが必要
+H08,High,部分解消,解消(合成範囲),M25/R12(偶数セル中央値・幅0.10境界) PASS,開発側Q05-Q95外側境界の数値凍結はReference-Model/QA-2前
+H09,High,解消済み,解消済み,M26 PASS,維持
+H10,High,部分解消,解消(合成範囲),M27/M29/R03/R18 PASS,段階別機会分母の実データ確認はQA-1で実施予定
+H11,High,部分解消,解消(合成範囲),R21/R22(構造化STOP)/R23(原子的ロールバック) PASS,VM上の出力先ディレクトリACLは実VM確認対象
+M01,Medium,解消済み,解消済み,G05-G07 UNMEASURED維持,維持
+M02,Medium,部分解消,解消(候補範囲),決定論的tar/gzip(mtime=0)+pkg_v4+一意ログ実装,正式固定はCodex再監査後
+M03,Medium,未解消,未解消,限界明記維持(単一研究者sudo権限),独立人間データ管理者不在の構造的限界
+L01,Low,解消済み,解消済み,M13-M15/M18/M29/M11-B PASS,維持

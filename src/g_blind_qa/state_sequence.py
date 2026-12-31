@@ -1,4 +1,4 @@
-"""Setup-Production-2 (Remediated): Game state & event sequence reconstruction."""
+"""Setup-Production-2 (Remediation-II): Game state & event sequence reconstruction."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -39,7 +39,6 @@ def validate_game_sequence(rows: list[dict]) -> tuple[bool, list[str]]:
             if pn <= prev_pn:
                 errors.append("non_monotonic_pn")
             elif pn != prev_pn + 1:
-                # M09: sequence gap must be flagged under strict clock
                 errors.append("gap_in_pn")
         seen_pn.add(pn)
         prev_pn = pn
@@ -49,22 +48,19 @@ def validate_game_sequence(rows: list[dict]) -> tuple[bool, list[str]]:
 def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = None) -> list[HalfInningSummary]:
     """Reconstruct and validate half-inning state chains for one game.
 
-    Enforces single `gid` per call, consistent offense/defense teams within a half,
-    contiguous `pn`, legal 3-out endings (excluding 2-out incomplete halves),
-    extra-inning ghost runners, runner-only 3rd outs, and date-formatted suspend flags.
+    R01: Regulation innings (<=9) must start with empty bases.
+    R02: Adjacent half-innings (h_idx == prev_h + 1) must reverse offense and defense teams.
     """
     if not game_rows:
         return []
 
     gids = {str(r.get("gid", "") or "").strip() for r in game_rows}
-    # M19: reject mixed gids in single-game function
     single_gid_ok = len(gids) == 1 and "" not in gids
     seq_ok, _ = validate_game_sequence(game_rows)
     base_valid = single_gid_ok and seq_ok
 
     gid = str(game_rows[0].get("gid", ""))
     suspend_val = str(game_meta.get("suspend", "")).strip() if game_meta else ""
-    # M17: Retrosheet `suspend` may be a YYYYMMDD date string as well as boolean/flag
     is_suspended_game = bool(suspend_val and suspend_val.lower() not in {"0", "false", "n", "no", "none", "nan"})
 
     halves: dict[int, list[dict]] = {}
@@ -79,6 +75,9 @@ def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = Non
 
     prev_score_v: int | None = None
     prev_score_h: int | None = None
+    prev_h_idx: int | None = None
+    prev_offense: str | None = None
+    prev_defense: str | None = None
 
     for idx_pos, h_idx in enumerate(ordered_h):
         rows = halves[h_idx]
@@ -90,6 +89,12 @@ def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = Non
         defense = str(first.get("pitteam", "") or "").strip()
 
         state_valid = base_valid and bool(offense) and bool(defense) and (offense != defense)
+
+        # R02: Adjacent half-innings must swap offense and defense
+        if prev_h_idx is not None and h_idx == prev_h_idx + 1:
+            if offense != prev_defense or defense != prev_offense:
+                state_valid = False
+
         has_ghost = False
         prev_outs_post: int | None = None
         prev_runners: tuple[str, str, str] | None = None
@@ -97,7 +102,6 @@ def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = Non
         for r_i, r in enumerate(rows):
             row_bat = str(r.get("batteam", "") or "").strip()
             row_pit = str(r.get("pitteam", "") or "").strip()
-            # M20: team contradiction within same half-inning
             if row_bat != offense or row_pit != defense or row_bat == row_pit:
                 state_valid = False
 
@@ -120,8 +124,12 @@ def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = Non
 
             runners_pre = (str(r.get("br1_pre") or ""), str(r.get("br2_pre") or ""), str(r.get("br3_pre") or ""))
             runners_post = (str(r.get("br1_post") or ""), str(r.get("br2_post") or ""), str(r.get("br3_post") or ""))
-            if r_i == 0 and inning >= 10 and any(runners_pre):
-                has_ghost = True
+            if r_i == 0:
+                if inning >= 10 and any(runners_pre):
+                    has_ghost = True
+                elif inning <= 9 and any(runners_pre):
+                    # R01: Regulation innings must begin with bases empty
+                    state_valid = False
             elif prev_runners is not None and runners_pre != prev_runners:
                 state_valid = False
 
@@ -145,7 +153,6 @@ def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = Non
         elif is_last_half:
             excl = "game_end"
         elif not ended_three_outs:
-            # M12: 2-out incomplete half cannot be a primary origin
             excl = "incomplete_half_not_3_outs"
         elif runner_only_3rd:
             excl = "runner_only_3rd_out"
@@ -167,5 +174,8 @@ def reconstruct_half_innings(game_rows: list[dict], game_meta: dict | None = Non
             is_suspended=is_last_half and is_suspended_game,
             exclusion_reason=excl,
         ))
+        prev_h_idx = h_idx
+        prev_offense = offense
+        prev_defense = defense
 
     return summaries

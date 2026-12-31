@@ -1,4 +1,4 @@
-"""Setup-Production-3 (Remediated): IC02a opportunity builder with separated lane keys."""
+"""Setup-Production-3 (Remediation-II): Separated QA-1 structure/measurement & QA-2 IC02a builders."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -44,6 +44,14 @@ class MeasurementLaneRecord:
     official_verified: bool | None
 
 
+@dataclass(frozen=True)
+class QA1StructureSummary:
+    """p_pre-independent structural summary for Blind-QA-1."""
+    canonical_games: int
+    origin_halves: int
+    state_valid_halves: int
+
+
 def _opaque_token(prefix: str, raw: str) -> str:
     return f"{prefix}_{hashlib.sha256(raw.encode('utf-8')).hexdigest()[:16]}"
 
@@ -51,31 +59,31 @@ def _opaque_token(prefix: str, raw: str) -> str:
 def compute_pa_on_base_z(pa_row: dict) -> float | None:
     """Compute Z=1 for hit / unintentional walk / HBP, 0 for explicit known non-on-base outcome.
 
-    M23: Never infer Z=0 solely from `pa=1` without a known outcome indicator.
+    R04: Never infer Z=0 solely from `outs_post > outs_pre` without an explicit event flag.
+    R06: Contradictory on-base and out flags within the same PA return None.
     """
     is_hit = any(int(pa_row.get(k, 0) or 0) == 1 for k in ("single", "double", "triple", "hr"))
     is_unintentional_bb = int(pa_row.get("walk", 0) or 0) == 1 and int(pa_row.get("iw", 0) or 0) == 0
     is_hbp = int(pa_row.get("hbp", 0) or 0) == 1
-    if is_hit or is_unintentional_bb or is_hbp:
-        return 1.0
-
-    if int(pa_row.get("pa", 0) or 0) != 1:
-        return None
+    on_base = is_hit or is_unintentional_bb or is_hbp
 
     known_non_ob_flags = ("k", "sh", "sf", "fc", "roe", "xi", "othout", "noout", "gdp", "othdp", "tp", "iw")
-    has_explicit_flag = any(int(pa_row.get(k, 0) or 0) == 1 for k in known_non_ob_flags)
-    outs_advanced = (
-        pa_row.get("outs_post") is not None
-        and pa_row.get("outs_pre") is not None
-        and int(pa_row["outs_post"]) > int(pa_row["outs_pre"])
-    )
-    if has_explicit_flag or outs_advanced:
+    has_explicit_out_flag = any(int(pa_row.get(k, 0) or 0) == 1 for k in known_non_ob_flags)
+
+    # R06: contradictory flags (e.g. single=1 and k=1) must be withheld
+    if on_base and has_explicit_out_flag:
+        return None
+    if on_base:
+        return 1.0
+    if int(pa_row.get("pa", 0) or 0) != 1:
+        return None
+    if has_explicit_out_flag:
         return 0.0
     return None
 
 
 def _validate_p_pre(term: dict) -> float | None:
-    """Validate finite 0<=p<=1 and strict temporal availability (`p_available_date < pa_start_date`)."""
+    """Validate finite 0<=p<=1 AND mandatory presence of both dates (`p_available_date < pa_start_date`)."""
     raw_p = term.get("p_pre")
     if raw_p is None:
         return None
@@ -83,20 +91,94 @@ def _validate_p_pre(term: dict) -> float | None:
         p_val = float(raw_p)
     except (TypeError, ValueError):
         return None
-    # M22: reject NaN/inf or out-of-range probabilities
     if not math.isfinite(p_val) or not (0.0 <= p_val <= 1.0):
         return None
 
+    # R07/R08: Both pa_start_date and p_available_date are mandatory
     pa_date_s = str(term.get("pa_start_date") or "").strip()
     p_avail_s = str(term.get("p_available_date") or "").strip()
-    if pa_date_s and p_avail_s:
-        try:
-            # M21: p must be strictly available before the PA's game/start date
-            if date.fromisoformat(p_avail_s) >= date.fromisoformat(pa_date_s):
-                return None
-        except ValueError:
+    if not pa_date_s or not p_avail_s:
+        return None
+    try:
+        if date.fromisoformat(p_avail_s) >= date.fromisoformat(pa_date_s):
             return None
+    except ValueError:
+        return None
     return p_val
+
+
+def _group_pas_by_half(game_rows: list[dict]) -> dict[int, list[list[dict]]]:
+    pas_by_h: dict[int, list[list[dict]]] = {}
+    cur_h: int | None = None
+    cur_rows: list[dict] = []
+    for r in game_rows:
+        h_idx = (int(r["inning"]) - 1) * 2 + int(r["top_bot"])
+        if cur_h is not None and h_idx != cur_h:
+            cur_rows = []
+        cur_h = h_idx
+        cur_rows.append(r)
+        if int(r.get("pa", 0) or 0) == 1:
+            pas_by_h.setdefault(h_idx, []).append(cur_rows)
+            cur_rows = []
+    return pas_by_h
+
+
+def build_qa1_structure_and_measurement(
+    game_rows: list[dict],
+    season: int,
+    game_meta: dict | None = None,
+) -> tuple[QA1StructureSummary, list[MeasurementLaneRecord]]:
+    """R13: Strictly p_pre-independent QA-1 builder (NEVER reads p_pre, NEVER computes U or support)."""
+    if not game_rows:
+        return QA1StructureSummary(0, 0, 0), []
+    reject_velocity_columns(game_rows[0].keys())
+
+    half_summaries = reconstruct_half_innings(game_rows, game_meta=game_meta)
+    summary_by_h = {h.half_index: h for h in half_summaries}
+    pas_by_h = _group_pas_by_half(game_rows)
+
+    measurement_records: list[MeasurementLaneRecord] = []
+    state_valid_count = 0
+    ordered_h = sorted(summary_by_h.keys())
+
+    for h_idx in ordered_h:
+        h_sum = summary_by_h[h_idx]
+        if h_sum.state_valid and h_sum.exclusion_reason is None:
+            state_valid_count += 1
+        next_h = summary_by_h.get(h_idx + 1)
+        has_next_offense = (
+            next_h is not None
+            and next_h.offense_team == h_sum.defense_team
+            and next_h.state_valid
+            and not next_h.has_ghost_runner
+        )
+        next_pas = pas_by_h.get(h_idx + 1, []) if has_next_offense else []
+        if next_pas:
+            fp = restore_pa_pitch_sequence(next_pas[0])
+            swing_class = fp.swing_class
+            fp_code = fp.first_physical_code
+            rec_status = fp.recovery_status
+        else:
+            swing_class = "unknown"
+            fp_code = None
+            rec_status = "no_leadoff"
+
+        raw_opp_id = f"{h_sum.gid}:h{h_idx}:{h_sum.defense_team}"
+        measurement_records.append(MeasurementLaneRecord(
+            measurement_token=_opaque_token("MEAS", raw_opp_id),
+            measurement_game_token=_opaque_token("MG", h_sum.gid),
+            season=season,
+            swing_class=swing_class,
+            first_physical_code=fp_code,
+            recovery_status=rec_status,
+            official_verified=None,
+        ))
+
+    return QA1StructureSummary(
+        canonical_games=1 if half_summaries else 0,
+        origin_halves=len(half_summaries),
+        state_valid_halves=state_valid_count,
+    ), measurement_records
 
 
 def build_ic02a_opportunities(
@@ -104,33 +186,14 @@ def build_ic02a_opportunities(
     season: int,
     game_meta: dict | None = None,
 ) -> tuple[list[SupportLaneRecord], list[MeasurementLaneRecord]]:
-    """Build IC02a opportunities (T04 last-5 defense PA U -> T08 h+1 leadoff first pitch).
-
-    Enforces half-inning PA boundaries (M11), ghost-runner exclusion (M16),
-    strict p availability (M21/M22), and non-shared lane tokens (M24).
-    """
+    """Build IC02a opportunities for QA-2 (requires validated p_pre and dates)."""
     if not game_rows:
         return [], []
     reject_velocity_columns(game_rows[0].keys())
 
     half_summaries = reconstruct_half_innings(game_rows, game_meta=game_meta)
     summary_by_h: dict[int, HalfInningSummary] = {h.half_index: h for h in half_summaries}
-
-    # M11: group rows into PAs resetting cleanly at half-inning boundaries
-    pas_by_h: dict[int, list[list[dict]]] = {}
-    cur_h: int | None = None
-    cur_rows: list[dict] = []
-
-    for r in game_rows:
-        h_idx = (int(r["inning"]) - 1) * 2 + int(r["top_bot"])
-        if cur_h is not None and h_idx != cur_h:
-            # Discard incomplete trailing non-PA rows from prior half
-            cur_rows = []
-        cur_h = h_idx
-        cur_rows.append(r)
-        if int(r.get("pa", 0) or 0) == 1:
-            pas_by_h.setdefault(h_idx, []).append(cur_rows)
-            cur_rows = []
+    pas_by_h = _group_pas_by_half(game_rows)
 
     def_history: dict[str, list[float | None]] = {}
     support_records: list[SupportLaneRecord] = []
@@ -156,7 +219,6 @@ def build_ic02a_opportunities(
         u_exposure = (sum(v for v in last_5 if v is not None) / 5.0) if history_complete else None
 
         next_h = summary_by_h.get(h_idx + 1)
-        # M16: extra-inning ghost runner half is NOT a regular next-offense opportunity
         has_next_offense = (
             next_h is not None
             and next_h.offense_team == h_sum.defense_team

@@ -1,4 +1,4 @@
-"""Setup-Transfer-3 / Remediation-2,5,6: Retrosheet ZIP CLI with pre-open guards, mode separation, and banded blinded output."""
+"""Setup-Transfer-3 / Remediation-II: Retrosheet ZIP CLI with atomic dual-commit, QA-1/QA-2 separation, and sanitized stops."""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.g_blind_qa.fixture_session import ContractStop
-from src.g_blind_qa.ic02a_builder import build_ic02a_opportunities
+from src.g_blind_qa.ic02a_builder import build_ic02a_opportunities, build_qa1_structure_and_measurement
 from src.g_blind_qa.qa_aggregator import (
     band_count,
     band_rate,
@@ -31,6 +31,7 @@ from src.g_blind_qa.retrosheet_parser import reject_velocity_columns
 _DEFAULT_CONTRACT = ROOT / "output" / "G_K_N5_Blind_QA_Setup_Input_Output_Contract.json"
 _FORBIDDEN_PATH_TOKENS = ("final360", "final_360", "mixed", "combined", "all_games", "all_season")
 _MAX_ZIP_BYTES = 128 * 1024 * 1024
+_MAX_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
 
 
 def _load_and_verify_contract(contract_path: Path, expected_sha256: str | None = None) -> tuple[dict, str]:
@@ -41,10 +42,9 @@ def _load_and_verify_contract(contract_path: Path, expected_sha256: str | None =
     return json.loads(raw.decode("utf-8")), actual_sha
 
 
-def _validate_input_file_pre_open(path: Path, allowed_root: Path | None = None) -> None:
-    """Strict pre-open boundary check: root confinement, no traversal, no symlinks/hardlinks, no forbidden partitions."""
-    raw_str = str(path)
-    low = raw_str.lower()
+def _open_verified_regular_file(path: Path, allowed_root: Path | None = None) -> bytes:
+    """Single safe open via O_NOFOLLOW (TOCTOU-resistant), enforcing root, size, and non-symlink."""
+    low = str(path).lower()
     if any(tok in low for tok in _FORBIDDEN_PATH_TOKENS):
         raise ContractStop("FORBIDDEN_INPUT_PARTITION")
     if ".." in path.parts:
@@ -53,53 +53,85 @@ def _validate_input_file_pre_open(path: Path, allowed_root: Path | None = None) 
         raise ContractStop("SYMLINK_DENIED")
     if not path.exists():
         raise ContractStop("INPUT_NOT_FOUND")
-    resolved = path.resolve()
     if allowed_root is not None:
-        root_res = allowed_root.resolve()
-        if not resolved.is_relative_to(root_res):
+        if not path.resolve().is_relative_to(allowed_root.resolve()):
             raise ContractStop("INPUT_OUTSIDE_ALLOWED_ROOT")
-    st = os.lstat(path)
-    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_size > _MAX_ZIP_BYTES:
-        raise ContractStop("FILE_BOUNDARY")
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError as exc:
+        raise ContractStop("SYMLINK_DENIED") from exc
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_size > _MAX_ZIP_BYTES:
+            raise ContractStop("FILE_BOUNDARY")
+        with os.fdopen(fd, "rb") as stream:
+            fd = -1
+            data = stream.read(_MAX_ZIP_BYTES + 1)
+            if len(data) > _MAX_ZIP_BYTES:
+                raise ContractStop("FILE_BOUNDARY")
+            return data
+    finally:
+        if fd != -1:
+            os.close(fd)
 
 
 def load_retrosheet_zip_rows(
     zip_path: Path,
     year: int,
+    qa_stage: str = "blind_qa_1",
     synthetic_only: bool = True,
     allowed_root: Path | None = None,
 ) -> tuple[list[dict], dict]:
-    """Load regular-season plays and gameinfo from a Retrosheet-schema ZIP after pre-open checks."""
-    _validate_input_file_pre_open(zip_path, allowed_root=allowed_root)
+    """Load regular-season plays and gameinfo with sanitized ContractStop on any parse error (R22)."""
     if year not in {2022, 2023, 2024, 2025}:
         raise ContractStop("UNAPPROVED_YEAR_PARTITION")
 
-    with zipfile.ZipFile(zip_path, "r") as zf:
-        for info in zf.infolist():
-            # Reject zip-slip traversal or symlink entries inside archive
-            if ".." in Path(info.filename).parts or info.filename.startswith("/"):
-                raise ContractStop("ARCHIVE_TRAVERSAL_DENIED")
-            if (info.external_attr >> 16) & 0o170000 == 0o120000:
-                raise ContractStop("ARCHIVE_SYMLINK_DENIED")
+    raw_bytes = _open_verified_regular_file(zip_path, allowed_root=allowed_root)
 
-        plays_name = f"{year}plays.csv"
-        games_name = f"{year}gameinfo.csv"
-        if plays_name not in zf.namelist():
-            raise ContractStop("SCHEMA_DENIED")
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw_bytes), "r") as zf:
+            total_uncompressed = 0
+            seen_names: set[str] = set()
+            for info in zf.infolist():
+                if ".." in Path(info.filename).parts or info.filename.startswith("/"):
+                    raise ContractStop("ARCHIVE_TRAVERSAL_DENIED")
+                if (info.external_attr >> 16) & 0o170000 == 0o120000:
+                    raise ContractStop("ARCHIVE_SYMLINK_DENIED")
+                if info.filename in seen_names:
+                    raise ContractStop("SCHEMA_DENIED")
+                seen_names.add(info.filename)
+                total_uncompressed += info.file_size
+                if total_uncompressed > _MAX_UNCOMPRESSED_BYTES:
+                    raise ContractStop("ARCHIVE_SIZE_EXCEEDED")
 
-        with zf.open(plays_name) as pf:
-            reader = csv.DictReader(io.TextIOWrapper(pf, encoding="utf-8"))
-            if not reader.fieldnames:
+            plays_name = f"{year}plays.csv"
+            games_name = f"{year}gameinfo.csv"
+            if plays_name not in seen_names:
                 raise ContractStop("SCHEMA_DENIED")
-            reject_velocity_columns(reader.fieldnames)
-            plays = [row for row in reader if row.get("gametype") == "regular"]
 
-        game_meta: dict[str, dict] = {}
-        if games_name in zf.namelist():
-            with zf.open(games_name) as gf:
-                g_reader = csv.DictReader(io.TextIOWrapper(gf, encoding="utf-8"))
-                for grow in g_reader:
-                    game_meta[str(grow.get("gid", ""))] = grow
+            with zf.open(plays_name) as pf:
+                reader = csv.DictReader(io.TextIOWrapper(pf, encoding="utf-8"))
+                if not reader.fieldnames:
+                    raise ContractStop("SCHEMA_DENIED")
+                reject_velocity_columns(reader.fieldnames)
+                if qa_stage == "blind_qa_2":
+                    required_p = {"p_pre", "pa_start_date", "p_available_date"}
+                    if not required_p <= set(reader.fieldnames):
+                        # R14: QA-2 strictly rejects inputs without authenticated p_pre + date columns
+                        raise ContractStop("MISSING_AUTHENTICATED_P_PRE")
+                plays = [row for row in reader if row.get("gametype") == "regular"]
+
+            game_meta: dict[str, dict] = {}
+            if games_name in seen_names:
+                with zf.open(games_name) as gf:
+                    g_reader = csv.DictReader(io.TextIOWrapper(gf, encoding="utf-8"))
+                    for grow in g_reader:
+                        game_meta[str(grow.get("gid", ""))] = grow
+    except ContractStop:
+        raise
+    except (zipfile.BadZipFile, UnicodeError, csv.Error, KeyError, ValueError, TypeError, OSError):
+        # R22: Never leak raw parser tracebacks or payloads
+        raise ContractStop("READ_DENIED") from None
 
     if synthetic_only and any(not str(r.get("gid", "")).startswith("TEST-") for r in plays):
         raise ContractStop("REAL_DATA_DENIED_IN_SYNTHETIC_MODE")
@@ -115,23 +147,35 @@ def _write_atomic_exclusive(target_path: Path, content: str) -> None:
         os.link(staged, target_path)
 
 
+def _commit_report_and_audit(
+    out_file: Path,
+    report_payload: str,
+    audit_file: Path,
+    audit_payload: str,
+) -> None:
+    """R23: Atomic dual-commit; if audit write fails, unlink report so no partial release remains."""
+    _write_atomic_exclusive(out_file, report_payload)
+    try:
+        _write_atomic_exclusive(audit_file, audit_payload)
+    except OSError:
+        try:
+            out_file.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
 def run_blind_qa_cli(
     zip_path: Path,
     year: int,
     output_dir: Path,
     mode: str = "synthetic",
-    qa_stage: str = "blind_qa_2",
+    qa_stage: str = "blind_qa_1",
     contract_path: Path = _DEFAULT_CONTRACT,
     expected_contract_sha256: str | None = None,
     allowed_root: Path | None = None,
 ) -> dict:
-    """Execute blinded QA summary on a Retrosheet-schema ZIP.
-
-    - `qa_stage == "blind_qa_1"`: p_pre-independent structural/first-pitch QA only (U/support omitted).
-    - `qa_stage == "blind_qa_2"`: p_pre-coupled support & ESS QA.
-    - `mode == "production"`: hard-blocked unless `approval.live_qa == True`,
-      `approval.vm_built == True`, `network_during_qa == "disabled"`, and `expected_contract_sha256` matches.
-    """
+    """Execute blinded QA summary on a Retrosheet-schema ZIP."""
     contract, contract_sha = _load_and_verify_contract(contract_path, expected_sha256=expected_contract_sha256)
     if mode == "production":
         approval = contract.get("approval", {})
@@ -144,47 +188,51 @@ def run_blind_qa_cli(
     elif mode != "synthetic":
         raise ContractStop("MODE_DENIED")
 
+    if qa_stage not in {"blind_qa_1", "blind_qa_2"}:
+        raise ContractStop("MODE_DENIED")
+
     plays, game_meta = load_retrosheet_zip_rows(
-        zip_path, year=year, synthetic_only=(mode == "synthetic"), allowed_root=allowed_root
+        zip_path, year=year, qa_stage=qa_stage, synthetic_only=(mode == "synthetic"), allowed_root=allowed_root
     )
     by_game: dict[str, list[dict]] = {}
     for row in plays:
         by_game.setdefault(str(row["gid"]), []).append(row)
 
-    all_sup = []
-    all_meas = []
-    for gid, rows in by_game.items():
-        sup, meas = build_ic02a_opportunities(rows, season=year, game_meta=game_meta.get(gid))
-        all_sup.extend(sup)
-        all_meas.extend(meas)
-
-    sup_sum = summarize_support_blinded(all_sup, season=year)
-    meas_sum = summarize_measurement_blinded(all_meas)
-
     min_games = int(contract.get("release", {}).get("minimum_underlying_games", 20))
     min_cell = int(contract.get("release", {}).get("minimum_cell", 20))
-    eligible_games = sup_sum.canonical_games >= min_games
-
-    # M28 & Audit-4: suppress rates when below minimum_games/minimum_cell, and always band counts/rates
-    fp_band = (
-        band_rate(int(meas_sum["recovered"] or 0), int(meas_sum["total"] or 0), minimum_cell=min_cell)
-        if eligible_games else None
-    )
 
     if qa_stage == "blind_qa_1":
+        # R13: Strictly p_pre-independent path (no build_ic02a_opportunities, no summarize_support_blinded)
+        total_games = 0
+        total_halves = 0
+        total_valid = 0
+        all_meas = []
+        for gid, rows in by_game.items():
+            s_sum, meas = build_qa1_structure_and_measurement(rows, season=year, game_meta=game_meta.get(gid))
+            total_games += s_sum.canonical_games
+            total_halves += s_sum.origin_halves
+            total_valid += s_sum.state_valid_halves
+            all_meas.extend(meas)
+        meas_sum = summarize_measurement_blinded(all_meas)
+        eligible_games = total_games >= min_games
         payload = {
             "season": year,
             "qa_mode": "blind_qa_1",
-            "annual_games": band_count(sup_sum.canonical_games, minimum_cell=min_cell),
-            "observed_opportunities": band_count(sup_sum.origin_halves, minimum_cell=min_cell) if eligible_games else None,
-            "state_match": band_count(sup_sum.state_valid_halves, minimum_cell=min_cell) if eligible_games else None,
-            "first_pitch_recovery": fp_band,
+            "annual_games": band_count(total_games, minimum_cell=min_cell),
+            "observed_opportunities": band_count(total_halves, minimum_cell=min_cell) if eligible_games else None,
+            "state_match": band_count(total_valid, minimum_cell=min_cell) if eligible_games else None,
+            "first_pitch_recovery": band_rate(int(meas_sum["recovered"] or 0), int(meas_sum["total"] or 0), minimum_cell=min_cell) if eligible_games else None,
         }
-    elif qa_stage == "blind_qa_2":
-        sup_band = (
-            band_rate(sup_sum.supported_opportunities, sup_sum.origin_halves, minimum_cell=min_cell)
-            if eligible_games else None
-        )
+    else:
+        all_sup = []
+        all_meas = []
+        for gid, rows in by_game.items():
+            sup, meas = build_ic02a_opportunities(rows, season=year, game_meta=game_meta.get(gid))
+            all_sup.extend(sup)
+            all_meas.extend(meas)
+        sup_sum = summarize_support_blinded(all_sup, season=year, min_cell=min_cell)
+        meas_sum = summarize_measurement_blinded(all_meas)
+        eligible_games = sup_sum.canonical_games >= min_games
         payload = {
             "season": year,
             "qa_mode": "blind_qa_2",
@@ -192,21 +240,17 @@ def run_blind_qa_cli(
             "observed_opportunities": band_count(sup_sum.origin_halves, minimum_cell=min_cell) if eligible_games else None,
             "state_match": band_count(sup_sum.state_valid_halves, minimum_cell=min_cell) if eligible_games else None,
             "history_five": band_count(sup_sum.history_5pa_valid, minimum_cell=min_cell) if eligible_games else None,
-            "first_pitch_recovery": fp_band,
-            "support_yield": sup_band,
+            "first_pitch_recovery": band_rate(int(meas_sum["recovered"] or 0), int(meas_sum["total"] or 0), minimum_cell=min_cell) if eligible_games else None,
+            "support_yield": band_rate(sup_sum.supported_opportunities, sup_sum.origin_halves, minimum_cell=min_cell) if eligible_games else None,
             "effective_n": {
                 "kish_ess": band_count(int(sup_sum.kish_ess), minimum_cell=min_cell) if (eligible_games and sup_sum.kish_ess is not None) else None,
                 "exposure_info_ess": band_count(int(sup_sum.exposure_info_ess), minimum_cell=min_cell) if (eligible_games and sup_sum.exposure_info_ess is not None) else None,
             },
         }
-    else:
-        raise ContractStop("MODE_DENIED")
 
     validate_whitelisted_output(payload)
 
     out_file = output_dir / f"blind_qa_summary_{year}_{qa_stage}_{mode}.json"
-    _write_atomic_exclusive(out_file, json.dumps(payload, ensure_ascii=True, indent=2))
-
     audit_file = output_dir / f"audit_{year}_{qa_stage}_{mode}.jsonl"
     audit_entry = {
         "mode": mode,
@@ -215,7 +259,10 @@ def run_blind_qa_cli(
         "contract_sha256": contract_sha,
         "decision": "allow",
     }
-    _write_atomic_exclusive(audit_file, json.dumps(audit_entry, ensure_ascii=True) + "\n")
+    _commit_report_and_audit(
+        out_file, json.dumps(payload, ensure_ascii=True, indent=2),
+        audit_file, json.dumps(audit_entry, ensure_ascii=True) + "\n",
+    )
     return payload
 
 
