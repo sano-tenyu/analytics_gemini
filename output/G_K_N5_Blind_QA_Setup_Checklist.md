@@ -19,5 +19,7 @@
 - [x] **Setup-Production-5**: 異常系を含む合成データ9テスト（`tests/test_g_blind_qa_production.py`）を作成し全合格（全56テスト合格）
 - [x] **公式照合調査**: `G_K_N5_Blind_QA_Setup_Official_Source_Plan_v1.md` を作成（MLB公式PBP/Stats API/Savant比較、現状 `UNMEASURED`）
 - [x] **VM支援スクリプト**: `vm_host_prepare_and_verify.zsh`（GPG/`codesign`/`spctl`検証追加）および `vm_guest_rejection_tests.sh`（7項目検証）を更新
-- [ ] **研究者側未実施**: ホストMacへのUTM導入、Ubuntu 24.04 ARM64 VM構築、オフライン実環境拒否試験（`VM01`–`VM04`）
-- [ ] **承認待ち**: 本番QAのZip/CSV実入力アダプタ接続、公式照合資料整備可否、実データ限定搬入、Blind-QA実行承認
+- [x] **研究者VM構築完了**: `Baseball-Blind-QA`（Ubuntu 24.04.3 LTS ARM64, Python 3.12.16, `uv 0.14.0`）構築・基本依存導入完了
+- [x] **Setup-Transfer-1〜5準備**: 依存互換確認、Retrosheet CLI（合成ロック）実装・5テスト合格、限定搬入パッケージ（16ファイル）＋読み取り専用ISO（`blind_qa_transfer_pkg.iso`）作成完了
+- [ ] **研究者側未実施**: UTMでのネットワーク遮断・バックアップ作成・`blind_qa_transfer_pkg.iso` 接続、VM内での `vm_guest_rejection_tests.sh` 実行（実VM拒否試験 `NOT_RUN`）
+- [ ] **承認待ち**: 実VM拒否試験合格後の、公式照合資料方針確定、過年度データ限定搬入、Blind-QA実行承認
