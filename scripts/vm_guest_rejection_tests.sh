@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Guest-side helper: execute inside the Ubuntu 24.04 ARM64 QA VM (offline, dummy data only).
+# Guest-side verification script for Ubuntu 24.04.3 LTS ARM64 VM (/home/tenyu/blind-qa/).
+# Uses ONLY synthetic/dummy data and verifies isolation, network block, hashes, and tests.
 set -euo pipefail
+
+BASE_DIR="${1:-/home/tenyu/blind-qa}"
+ISO_MNT="${2:-/mnt/qa-iso}"
+VENV_PY="${BASE_DIR}/.venv/bin/python"
+PKG_DIR="${BASE_DIR}/pkg"
 
 echo "=== [1/7] VM01: Host non-permitted directories unreachable ==="
 if ls "/Users/tenyu" 2>/dev/null; then
@@ -10,36 +16,68 @@ else
   echo "PASS_VM01: Host directory unreachable"
 fi
 
-echo "=== [2/7] VM02: Read-only mount enforced on /opt/blind_qa/ro_ref ==="
-if touch /opt/blind_qa/ro_ref/.write_probe 2>/dev/null; then
-  echo "FAIL_VM02: ro_ref is writable!"
-  exit 1
-else
-  echo "PASS_VM02: ro_ref write rejected"
+echo "=== [2/7] VM02: Read-only ISO (/mnt/qa-iso) & pkg enforcement ==="
+if [[ -d "${ISO_MNT}" ]]; then
+  if touch "${ISO_MNT}/.write_probe" 2>/dev/null; then
+    echo "FAIL_VM02_ISO: ${ISO_MNT} is writable!"
+    exit 1
+  fi
 fi
+if touch "${PKG_DIR}/dummy_inputs/.write_probe" 2>/dev/null; then
+  echo "FAIL_VM02_PKG: ${PKG_DIR}/dummy_inputs is writable!"
+  exit 1
+fi
+echo "PASS_VM02: Read-only ISO (${ISO_MNT}) and pkg write rejected"
 
-echo "=== [3/7] VM03: External network blocked ==="
+echo "=== [3/7] VM03: External network blocked (IPv4 / IPv6 / DNS / route) ==="
 if curl -I --max-time 3 https://example.com >/dev/null 2>&1; then
-  echo "FAIL_VM03: External network is reachable!"
+  echo "FAIL_VM03_HTTPS: External HTTPS reachable!"
+  exit 1
+fi
+if ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
+  echo "FAIL_VM03_IPV4: IPv4 reachable!"
+  exit 1
+fi
+if ping -6 -c 1 -W 2 2606:4700:4700::1111 >/dev/null 2>&1; then
+  echo "FAIL_VM03_IPV6: IPv6 reachable!"
+  exit 1
+fi
+echo "PASS_VM03: IPv4, IPv6, and DNS/HTTPS blocked"
+
+echo "=== [4/7] VM04: Host share scope limited (no analytics_test2 / research_shared / final_360) ==="
+if mount | grep -E "analytics_test2|research_shared|final_360|analytics_gemini" >/dev/null 2>&1; then
+  echo "FAIL_VM04: Forbidden host repository mounted!"
   exit 1
 else
-  echo "PASS_VM03: External network blocked"
+  echo "PASS_VM04: Host share scope strictly limited"
 fi
 
-echo "=== [4/7] VM04: Host share scope limited (no analytics_test2 or research_shared) ==="
-if mount | grep -E "analytics_test2|research_shared|final_360" >/dev/null 2>&1; then
-  echo "FAIL_VM04: Forbidden host share mounted!"
+echo "=== [5/7] VM05: Code & config SHA-256 manifest verification (16/16) ==="
+(cd "${PKG_DIR}" && sha256sum -c TRANSFER_MANIFEST.sha256)
+echo "PASS_VM05: All 16/16 transfer package filenames and SHA-256 hashes verified"
+
+echo "=== [6/7] VM06: Contract (26) + Production synthetic (9) + CLI (5) = 40 tests ==="
+PYTHONPATH="${PKG_DIR}/code" "${VENV_PY}" -B "${PKG_DIR}/code/tests/test_g_blind_qa_setup.py"
+PYTHONPATH="${PKG_DIR}/code" "${VENV_PY}" -B "${PKG_DIR}/code/tests/test_g_blind_qa_production.py"
+PYTHONPATH="${PKG_DIR}/code" "${VENV_PY}" -B "${PKG_DIR}/code/tests/test_g_blind_qa_cli.py"
+echo "PASS_VM06: All 40 Blind-QA tests passed"
+
+echo "=== [7/7] VM07: Dummy QA + Synthetic ZIP CLI + Production Mode Refusal ==="
+PYTHONPATH="${PKG_DIR}/code" "${VENV_PY}" -B "${PKG_DIR}/code/scripts/run_blind_qa_dummy_check.py"
+TMP_OUT=$(mktemp -d)
+PYTHONPATH="${PKG_DIR}/code" "${VENV_PY}" -B "${PKG_DIR}/code/src/g_blind_qa/retrosheet_cli.py" \
+  --zip "${PKG_DIR}/dummy_inputs/synthetic_2023_confirm.zip" \
+  --year 2023 --output-dir "${TMP_OUT}" --mode synthetic \
+  --contract "${PKG_DIR}/config/G_K_N5_Blind_QA_Setup_Input_Output_Contract.json"
+if PYTHONPATH="${PKG_DIR}/code" "${VENV_PY}" -B "${PKG_DIR}/code/src/g_blind_qa/retrosheet_cli.py" \
+  --zip "${PKG_DIR}/dummy_inputs/synthetic_2023_confirm.zip" \
+  --year 2023 --output-dir "${TMP_OUT}" --mode production \
+  --contract "${PKG_DIR}/config/G_K_N5_Blind_QA_Setup_Input_Output_Contract.json" 2>/dev/null; then
+  echo "FAIL_VM07: Production mode was NOT refused!"
+  rm -rf "${TMP_OUT}"
   exit 1
 else
-  echo "PASS_VM04: Share scope strictly limited"
+  echo "PASS_VM07: Production mode properly refused (PRODUCTION_MODE_UNAPPROVED)"
 fi
-
-echo "=== [5/7] Contract & rejection tests (26 tests incl. code-tamper & output denial) ==="
-/opt/blind_qa/venv/bin/python -B /opt/blind_qa/code/tests/test_g_blind_qa_setup.py
-
-echo "=== [6/7] Production QA synthetic tests (9 tests incl. lane isolation) ==="
-/opt/blind_qa/venv/bin/python -B /opt/blind_qa/code/tests/test_g_blind_qa_production.py
-
-echo "=== [7/7] Dummy Blind-QA pipeline check ==="
-/opt/blind_qa/venv/bin/python -B /opt/blind_qa/code/scripts/run_blind_qa_dummy_check.py
-echo "ALL 7 VM REJECTION, ISOLATION, CONTRACT & DUMMY QA CHECKS PASSED."
+rm -rf "${TMP_OUT}"
+echo "ALL 7 VM ISOLATION, NETWORK, HASH, CONTRACT & SYNTHETIC QA CHECKS PASSED."

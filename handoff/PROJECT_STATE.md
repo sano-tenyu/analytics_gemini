@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-31`
-- **現在ブランチ**: `development_gemini_12`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: **`K-N5-Blind-QA-Setup` 本番QAコア実装・合成検証完了（研究者VM構築＆実環境拒否試験待ちで停止）**（[G_K_N5_Blind_QA_Setup_Production_Implementation_Report_v1.md](../output/G_K_N5_Blind_QA_Setup_Production_Implementation_Report_v1.md)）。`Setup-Production-1〜5` 完了（本番モジュール4本 + 合成9テスト合格、全テスト56件合格）。UTM・Ubuntu VM未構築のため実環境試験は `NOT_RUN_VM_UNBUILT`。公式照合資料は未整備（現状 `UNMEASURED` 計画）。過年度データ搬入・Blind-QA実行は未承認。
+- **現在ブランチ**: `development_gemini_15`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: **`K-N5-Blind-QA-Setup` 限定搬入ISO v2（UDF＋`run.sh`）作成完了（実VM 16/16再検証待ち）**（[G_K_N5_Blind_QA_Setup_Transfer_ISO_v2_Addendum.md](../output/G_K_N5_Blind_QA_Setup_Transfer_ISO_v2_Addendum.md)）。v1 ISO（14/16、ISO9660短縮問題）を保全し、UDF形式の `blind_qa_transfer_pkg_v2.iso`（SHA-256: `f6099c2c...`）および一括実行 `run.sh`（`/mnt/qa-iso` 対応）を作成。実VMでの v2 ISO 検証は `NOT_RUN`。過年度データ搬入・Blind-QA実行は未承認。
 
 ---
 
