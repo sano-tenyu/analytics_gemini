@@ -1,0 +1,11 @@
+test_id,description,evidence_source,observed_status,distinction_note
+HOST-61,ホスト側全テスト（契約26+本番合成9+CLI5+既存21）,ホストunittest実行出力,PASS,61/61合格（合成・開発環境のみ）
+ISO-V1,v1 ISOマニフェスト照合,研究者実VM報告,PARTIAL_14_OF_16,2件はISO9660短縮だが内容SHA-256一致
+ISO-V2-MAC,v2 ISO Mac側SHA-256・Git除外確認,スクリーンショット・CLI,PASS,f6099c2c...、.gitignore除外確認
+VM-NET-IP,VMネットワーク状態（ip -br addr / route）,研究者実VM報告,PASS,loのみ、IPv4/IPv6経路なし
+VM-DND,UTMドラッグ＆ドロップ無効化,未提出,UNCONFIRMED,独立証跡なし
+VM01-05,VM内ディレクトリ・RO・通信遮断・共有制限・16/16照合,run.sh総合出力より推認,INFERRED_FROM_SUMMARY,個別出力行はスクリーンショット未視認（再取得推奨）
+VM06,VM内Blind-QAテスト40件（26+9+5）,スクリーンショット,PASS,PASS_VM06: All 40 Blind-QA tests passed
+VM07-DUMMY,ダミーQA実行（BlindQAFixtureSession）,スクリーンショット,PASS,DUMMY_QA_PASS（25/25/3, audit 5件）
+VM07-CLI-SYN,合成ZIP CLI実行（22試合/2023）,スクリーンショット,PASS_SYNTHETIC_ONLY,復元率0.75/支持0.0は合成データ結果であり実品質ではない
+VM07-PROD-DENY,未承認本番モード拒否,スクリーンショット,PASS,PASS_VM07: PRODUCTION_MODE_UNAPPROVED

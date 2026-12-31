@@ -1,12 +1,10 @@
 # NEXT TASK PROMPT
 
-次の工程へ進む前に、**研究者による v2 ISO（`blind_qa_transfer_pkg_v2.iso`）を用いた実VM 16/16照合および7段階拒否試験の実行**が必要です。
-詳細は [G_K_N5_Blind_QA_Setup_Transfer_ISO_v2_Addendum.md](../output/G_K_N5_Blind_QA_Setup_Transfer_ISO_v2_Addendum.md) を参照してください。
+次の工程は **Setup必須修正（v3 ISO）および実VM再証跡取得（判定 B → A 移行）** です。
+詳細は [G_K_N5_Blind_QA_Setup_Final_Next_Task.md](../output/G_K_N5_Blind_QA_Setup_Final_Next_Task.md) および [G_K_N5_Blind_QA_Setup_Final_Researcher_Approval_Form.md](../output/G_K_N5_Blind_QA_Setup_Final_Researcher_Approval_Form.md) を参照してください。
 
-**Ubuntu VM 側実行コマンド**:
-```bash
-sudo umount /mnt/qa-iso 2>/dev/null || true
-sudo mount -o ro /dev/sr0 /mnt/qa-iso
-bash /mnt/qa-iso/run.sh
-```
-合格後にのみ、公式照合方針（`G05`–`G07`）および過年度データ限定搬入・Blind-QA本番実行の承認判断へ進んでください。
+**研究者の承認後に実施する作業**:
+1. `retrosheet_cli.py` の盲検強化（区間幅丸め 10 / 0.05、補集合抑止、原子書き込み、`stdout` 抑制、契約SHA-256照合）および `p_pre` 前後モード分離。
+2. `vm_guest_rejection_tests.sh` への `command -v curl ping` 追加と `v3` ISO 作成。
+3. UTM D&D 無効化確認および VM 内 `tee` ログ（`VM01`–`VM07`）保全。
+4. 上記完了・判定 A 到達後、過年度データ限定搬入および `K-N5-Blind-QA` 本番実行の承認へ進む。

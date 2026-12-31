@@ -1,0 +1,8 @@
+issue_id,severity,category,description,required_action_before_live_qa
+UI-01,HIGH,盲検出力,retrosheet_cli.pyが区間幅丸め(10/0.05)・補集合抑止・原子書き込み・stdout抑制・契約SHA-256照合を未実装,retrosheet_cli.pyをBlindQAFixtureSession同等仕様へ改修しv3 ISO作成
+UI-02,HIGH,期待値接続,ic02a_builder.pyがp_pre列を要求するがRetrosheet原CSVには含まれない,p_pre非依存の先行QAモードとp_pre結合後QAモードを分離実装
+UI-03,MEDIUM,隔離試験,vm_guest_rejection_tests.shにcommand -v curl ping確認がなく、VM01-05の個別出力ログが未保全,command -v確認追加およびteeによるvm_audit.log保全
+UI-04,MEDIUM,隔離設定,UTMドラッグ＆ドロップ無効化の独立証跡が未確認,UTM設定画面確認および証跡記録
+UI-05,MEDIUM,公式照合,G05-G07用の独立公式資料が未整備（MLB利用規約許諾未確認）,許諾確認・200件/年整備かUNMEASURED進行かを研究者が決定
+UI-06,LOW,盲検限界,単一研究者がホスト・VM双方の管理者(sudo)権限を保持,運用規律による補完と限界明記を維持
+UI-07,LOW,再現性,requirements-qa-lock.txtはpip freezeでありハッシュ付きロックではない,ハッシュ付きロック生成または手順上の区別維持
