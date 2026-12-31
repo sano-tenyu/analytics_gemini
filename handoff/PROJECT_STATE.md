@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-31`
-- **現在ブランチ**: `development_gemini_21`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: **`K-N5-Blind-QA-Setup-Remediation-IV` ＆ 運用方針確定（`D-24`）完了（v5合成実VM試験実施・Codex第4次再監査待ち）**（[G_K_N5_Blind_QA_Policy_Decision_and_Stage_Recovery_Spec_v1.md](../output/G_K_N5_Blind_QA_Policy_Decision_and_Stage_Recovery_Spec_v1.md)）。研究者により **B案（単一研究者限定盲検・上位権限限界明記・安全緩和禁止）**・**③段階別回復率評価（7段階＋従来収率併記・閾値自動転用禁止・`G05`–`G07` `UNMEASURED`）**・**v5合成データ限定実VM試験** が承認され、契約JSON・品質ゲート・意思決定台帳へ反映済み。実データ搬入・Blind-QA本番・期待値モデル学習・独立仮説検証は引き続き未承認。
+- **現在ブランチ**: `development_gemini_22`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: **`K-N5-Blind-QA-Setup-Remediation-IV`・運用方針（`D-24`）・既存仮説個別再評価/多重比較監査（`D-25`）完了**（[G_Multiplicity_Validity_Audit_Report_20261231.md](../output/G_Multiplicity_Validity_Audit_Report_20261231.md)）。Codex 142仮説＋Gemini 14仮説＝156仮説を補正前 $p$ 値・$q$ 値で再評価し、`K-N4-Correction` の `coverage` 30件 `Holm` 過剰補正を特定しつつ、結果変数・投手仮説の補正前非有意も確認。実データ搬入・Blind-QA本番・期待値モデル学習・独立仮説検証は引き続き未承認。
 
 ---
 

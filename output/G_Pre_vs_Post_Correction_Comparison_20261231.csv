@@ -1,0 +1,8 @@
+track_or_phase,p_availability,total_items,cat1_both_sig,cat2_pre_only_sig,cat3_both_nonsig,cat4_undetermined,correction_and_family,key_observation
+Codex Phase F (36仮説),qのみ記録(p未保存),36,5,0,26,5,BH(36),"raw p値未保存のためqからpを逆算しない。F10,F20,F21,F26,F27のみq<0.05。"
+Codex K-R3.3 (投手15仕様),p・q両方記録,10,0,0,8,2,BH(primary_13 / P06_2),補正前p最小はP07のp=0.0714であり、補正前から有意仮説なし。
+Codex K-R3.4 (ベクトル90仕様),p・q両方記録,90,0,7,83,0,BH(90),90仕様中7仕様でp<0.05だが全件q>=0.3278かつ効果<MDE80。
+Codex K-N3 (107仕様),p・q両方記録,107,3,3,82,19,BH(2〜22),K-N3では3仕様、K-N4修正前では2仕様がp<0.05かつq>=0.05。
+Codex K-N4 修正前 (183仕様),p・q両方記録,183,3,2,160,18,BH(12〜36) / Holm,K-N3では3仕様、K-N4修正前では2仕様がp<0.05かつq>=0.05。
+Codex K-N4-Correction (260行: 推論別含む) [q算出済行のみ],p・q両方記録,164,2,8,154,0,Holm(4〜30) / BH(56〜64),coverage家族30のHolm補正により、additiveでp<0.05の8仕様がq>=0.25へ移行。
+Gemini 独立研究 (14仮説),p・q両方記録(主要7検定族),14,2,0,6,6,BH(7),G-H06とG-H08の初球Swingのみp<0.05かつq<0.05。
