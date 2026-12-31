@@ -1,0 +1,19 @@
+id,severity,codex_reaudit_iii_status,remediation_iv_status,technical_evidence,operational_or_approval_blocker
+C01,Critical,部分解消,部分解消(技術強化済/運用待ち),単一FDハッシュ+approval_manifest照合+test_11 PASS,独立管理者の読取専用承認ファイル・物理区画と案A/B選択が必要
+C02,Critical,部分解消,部分解消(QA-1分離/QA-2要ACL),QA-1非pヘッダー拒否+M24 PASS,QA-2用の別OSアカウント/ACLは未構築
+C03,Critical,部分解消,部分解消(2相台帳済/運用審査要),PENDING/COMMITTED+本番固定台帳+test_11 PASS,sudo管理者による台帳削除防止と窓口横断審査
+H01,High,解消済み,解消済み,M07-09/M19-20/R02/M11-A PASS,実QA-1での公式イベント順確認待ち
+H02,High,部分解消,部分解消,M10/M12/M16-18/R01 PASS,中断再開区間台帳は実QA-1/C前に整備要
+H03,High,解消済み,解消済み,M01-06/R03 PASS,公式照合G05-G07はUNMEASURED
+H04,High,部分解消,解消(QA-1ヘッダー/QA-2入口),III03-III10(11/11) PASS,QA-2用の凍結2022参照モデルはGate C以降
+H05,High,解消済み,解消済み,II10/R04-06 PASS,公式終端辞書照合は実QAで確認予定
+H06,High,部分解消,部分解消(VM未実施),v5 VM07手順整備+v6候補作成,実VMでのVM01-07実行はNOT_RUN
+H07,High,部分解消,解消(合成ヘッダー・型・有限性)/列型拡張要,III03-III05+test_09/10 PASS,実CSV全列の公式仕様最終照合
+H08,High,部分解消,部分解消,M25/R12 PASS,開発側Q05-Q95外側境界の数値凍結はGate D前
+H09,High,解消済み,解消済み,M26 PASS,維持
+H10,High,部分解消,部分解消,M27/M29/R03/R18 PASS,回復率分母3案の選択・承認待ち
+H11,High,部分解消,解消(2相予約/同時公開/構造化stderr),III01/III02/II08/II09 PASS,VM上の出力先ディレクトリACL確認待ち
+M01,Medium,解消済み,解消済み,G05-G07 UNMEASURED維持,維持
+M02,Medium,部分解消,解消(候補範囲/v1-v5保全),v6候補ISO生成+v1-v5 SHA不変確認,正式固定はCodex再監査後
+M03,Medium,未解消,未解消,限界明記維持(単一研究者sudo権限),案A/B選択および管理者分離の判断待ち
+L01,Low,解消済み,解消済み,M13-M15/M18/M29/M11-B PASS,維持

@@ -1,8 +1,8 @@
 # PROJECT STATE: 研究の現在状態
 
 - **最終更新日**: `2026-12-31`
-- **現在ブランチ**: `development_gemini_20`（`main` 未変更、`analytics_test2` 未変更）
-- **現在工程**: **`K-N5-Blind-QA-Setup-Remediation-III` 完了（Codex再監査＆研究者承認待ち）**（[G_K_N5_Blind_QA_Remediation_III_Final_Report.md](../output/G_K_N5_Blind_QA_Remediation_III_Final_Report.md)）。Codex第2次再監査（`development_40`, 判定C）を受け、Gate B阻害要因（`QA-1` `p_pre`列非保持 `II02`、未登録ZIPメンバー拒否 `II11`、`QA-2` 全行`p`欠損拒否 `II03`、`flock` 一回公開 `II05`、段階別スキーマ `II06`/`II07`、同時原子公開 `II08`、構造化 `stderr` `II09`、非完了PA `Z=None` `II10`）を改修し、Codex第2次追加11件 **11/11 PASS**・Gemini **66/66 PASS** を達成。v1–v4 ISOを保全した上で `blind_qa_transfer_pkg_v5.iso` 候補を作成。実VM・実データ搬入・本番実行は未承認。
+- **現在ブランチ**: `development_gemini_21`（`main` 未変更、`analytics_test2` 未変更）
+- **現在工程**: **`K-N5-Blind-QA-Setup-Remediation-IV` ＆ 運用方針確定（`D-24`）完了（v5合成実VM試験実施・Codex第4次再監査待ち）**（[G_K_N5_Blind_QA_Policy_Decision_and_Stage_Recovery_Spec_v1.md](../output/G_K_N5_Blind_QA_Policy_Decision_and_Stage_Recovery_Spec_v1.md)）。研究者により **B案（単一研究者限定盲検・上位権限限界明記・安全緩和禁止）**・**③段階別回復率評価（7段階＋従来収率併記・閾値自動転用禁止・`G05`–`G07` `UNMEASURED`）**・**v5合成データ限定実VM試験** が承認され、契約JSON・品質ゲート・意思決定台帳へ反映済み。実データ搬入・Blind-QA本番・期待値モデル学習・独立仮説検証は引き続き未承認。
 
 ---
 

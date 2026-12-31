@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.g_blind_qa.fixture_session import ContractStop
-from src.g_blind_qa.retrosheet_cli import _commit_report_and_audit, run_blind_qa_cli
+from src.g_blind_qa.retrosheet_cli import _commit_report_and_audit, _reserve_release_key, run_blind_qa_cli
 
 
 def _write_synthetic_retrosheet_zip(
@@ -103,7 +103,7 @@ class RetrosheetCLITests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_p = Path(tmp)
             zpath = tmp_p / "2023csvs.zip"
-            _write_synthetic_retrosheet_zip(zpath, year=2023, n_games=2, real_gid=True)
+            _write_synthetic_retrosheet_zip(zpath, year=2023, n_games=2, real_gid=True, include_p_pre=False)
             with self.assertRaises(ContractStop) as ctx:
                 run_blind_qa_cli(zpath, year=2023, output_dir=tmp_p / "out", mode="synthetic")
             self.assertEqual(str(ctx.exception), "REAL_DATA_DENIED_IN_SYNTHETIC_MODE")
@@ -165,6 +165,65 @@ class RetrosheetCLITests(unittest.TestCase):
                 self.assertFalse(out_file.exists())
             finally:
                 os.chmod(audit_ro_dir, stat.S_IRWXU)
+
+    def test_09_qa1_header_rejects_p_pre_and_unknown_cols(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            zpath = tmp_p / "2023csvs.zip"
+            _write_synthetic_retrosheet_zip(zpath, year=2023, n_games=2, include_p_pre=True)
+            with self.assertRaises(ContractStop) as ctx:
+                run_blind_qa_cli(zpath, year=2023, output_dir=tmp_p / "out1", mode="synthetic", qa_stage="blind_qa_1")
+            self.assertEqual(str(ctx.exception), "FORBIDDEN_QA1_COLUMN")
+
+    def test_10_qa1_gameinfo_rejects_forbidden_col_and_non_finite_nump_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            zpath = tmp_p / "2023csvs.zip"
+            _write_synthetic_retrosheet_zip(zpath, year=2023, n_games=2, include_p_pre=False)
+            # Inject gameinfo with p_pre
+            with zipfile.ZipFile(zpath, "a") as zf:
+                zf.writestr("2023gameinfo.csv", "gid,gametype,season,p_pre\nTEST-G0000,regular,2023,0.3\n")
+            with self.assertRaises(ContractStop) as ctx:
+                run_blind_qa_cli(zpath, year=2023, output_dir=tmp_p / "out1", mode="synthetic", qa_stage="blind_qa_1")
+            self.assertEqual(str(ctx.exception), "FORBIDDEN_QA1_COLUMN")
+
+            # Non-finite nump -> READ_DENIED
+            zpath2 = tmp_p / "2023_nan.zip"
+            with zipfile.ZipFile(zpath2, "w") as zf:
+                zf.writestr(
+                    "2023plays.csv",
+                    "gid,pn,inning,top_bot,batteam,pitteam,score_v,score_h,outs_pre,outs_post,pitches,nump,pa,gametype\n"
+                    "TEST-G0001,1,1,0,VIS,HOM,0,0,0,1,CX,nan,1,regular\n",
+                )
+            with self.assertRaises(ContractStop) as ctx2:
+                run_blind_qa_cli(zpath2, year=2023, output_dir=tmp_p / "out2", mode="synthetic", qa_stage="blind_qa_1")
+            self.assertEqual(str(ctx2.exception), "READ_DENIED")
+
+    def test_11_pending_ledger_reservation_blocks_concurrent_release_and_approval_binding(self) -> None:
+        import hashlib, json as _json
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            ledger = tmp_p / "ledger.txt"
+            _reserve_release_key(ledger, "2023:blind_qa_1:synthetic:abc")
+            with self.assertRaises(ContractStop) as ctx:
+                _reserve_release_key(ledger, "2023:blind_qa_1:synthetic:abc")
+            self.assertEqual(str(ctx.exception), "DUPLICATE_RELEASE_DENIED")
+
+            # Approval manifest mismatch rejected
+            zpath = tmp_p / "2023csvs.zip"
+            _write_synthetic_retrosheet_zip(zpath, year=2023, n_games=2, include_p_pre=False)
+            manifest = tmp_p / "approval.json"
+            manifest.write_text(_json.dumps({
+                "qa_stage": "blind_qa_1", "season": 2024, "input_sha256": "wrong",
+                "contract_sha256": "wrong", "approval_id": "A1", "output_spec_id": "S1",
+            }), encoding="utf-8")
+            m_sha = hashlib.sha256(manifest.read_bytes()).hexdigest()
+            with self.assertRaises(ContractStop) as ctx2:
+                run_blind_qa_cli(
+                    zpath, year=2023, output_dir=tmp_p / "out", mode="synthetic", qa_stage="blind_qa_1",
+                    approval_manifest_path=manifest, expected_manifest_sha256=m_sha,
+                )
+            self.assertEqual(str(ctx2.exception), "APPROVAL_BINDING_MISMATCH")
 
 
 if __name__ == "__main__":

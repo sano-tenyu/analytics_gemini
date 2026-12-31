@@ -7,6 +7,49 @@
     "formal_k_n5": false,
     "g_validation": false
   },
+  "synthetic_vm_test_approval": {
+    "vm_built": true,
+    "synthetic_v5_vm_test": true,
+    "reference_model_training": false,
+    "live_qa": false,
+    "formal_k_n5": false,
+    "g_validation": false
+  },
+  "blinding_governance": {
+    "adopted_option": "B",
+    "title": "単一研究者によるアクセス制限付きの限定的な盲検品質監査",
+    "maintained_controls": [
+      "dedicated_vm",
+      "admin_vs_execution_account_privilege_separation",
+      "network_isolation",
+      "read_only_materials",
+      "contract_and_code_pinning",
+      "execution_log_preservation",
+      "one_time_release_control",
+      "independent_code_audit"
+    ],
+    "structural_limitation": "単一研究者がホスト・VM双方の上位管理権限を保持するため、本人による迂回や記録操作を技術的に完全排除する保証はなく、完全な第三者盲検と同等の保証があるとは主張しない。",
+    "relaxation_prohibited": true
+  },
+  "recovery_rate_specification": {
+    "adopted_option": "3",
+    "title": "段階別評価方式（従来全体回復収率も並行保持）",
+    "stages": [
+      "all_defensive_half_innings",
+      "eligible_defensive_origin",
+      "next_offensive_observation_opportunity",
+      "official_leadoff_pa_and_physical_pitch_target_confirmation",
+      "first_physical_pitch_recovery",
+      "attributable_and_swing_classifiable",
+      "final_analysis_target_acquisition_rate"
+    ],
+    "preserve_legacy_overall_yield": true,
+    "outcome_independent_eligibility": true,
+    "no_arbitrary_exclusion_of_unrecoverable_or_unclassifiable": true,
+    "automatic_threshold_transfer_prohibited": true,
+    "threshold_mapping_requires_researcher_approval": true,
+    "g05_g07_status": "UNMEASURED"
+  },
   "vm_isolation_policy": {
     "host_repo_full_share": false,
     "input_mount_mode": "read_only",
