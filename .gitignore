@@ -1,3 +1,9 @@
 .venv/
 __pycache__/
 *.pyc
+
+# Blind-QA VM installers
+/blind_qa_vm_installers/
+
+# macOS metadata
+.DS_Store
