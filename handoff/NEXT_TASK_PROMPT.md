@@ -1,11 +1,10 @@
 # NEXT TASK PROMPT
 
-次の工程へ進む前に、**研究者によるUTM導入・Ubuntu 24.04 ARM64 VM構築・実環境拒否試験**が必要です。
-詳細は [G_K_N5_Blind_QA_Setup_VM_Build_Addendum_v1.md](../output/G_K_N5_Blind_QA_Setup_VM_Build_Addendum_v1.md) を参照してください。
+次の工程（`K-N5-Blind-QA` 本番実行）へ進む前に、以下の準備・承認が必要です。
+詳細は [G_K_N5_Blind_QA_Setup_Production_Implementation_Report_v1.md](../output/G_K_N5_Blind_QA_Setup_Production_Implementation_Report_v1.md) を参照してください。
 
-**次工程への着手前ゲート**:
-1. 研究者がホスト側で `scripts/vm_host_prepare_and_verify.zsh` を実行し、UTM導入および Ubuntu 24.04 ARM64 VM（4コア / 6GB / 40GB / Python 3.12 venv）を構築すること。
-2. VMのネットワーク・クリップボード・D&Dを無効化し、VM内で `scripts/vm_guest_rejection_tests.sh`（`VM01`–`VM04` + 26契約テスト + ダミーQA）を合格させること。
-3. 本番用QA処理（`Pre-3`〜`Pre-6`：合成Retrosheetデータでの単体テストまで）の実装承認、および `G05`–`G07`（独立公式照合資料整備 vs `UNMEASURED` 進行）の方針決定を行うこと。
-
-上記と研究者の限定搬入・Blind-QA実行承認が完了するまで、2022–2025年実データの搬入・閲覧・学習・検定は禁止です。
+**着手前ゲート**:
+1. 研究者がホスト側で `zsh scripts/vm_host_prepare_and_verify.zsh` を実行し、UTM（`codesign`/`spctl`確認）および Ubuntu 24.04 ARM64 VM（4コア / 6GB / 40GB / Python 3.12 venv）を構築すること。
+2. VMを完全オフライン化し、VM内で `bash scripts/vm_guest_rejection_tests.sh`（7項目：実環境拒否・契約26テスト・本番合成9テスト・ダミーQA）に合格すること。
+3. 実Retrosheet ZIP/CSV読み込み用エントリポイント接続の承認、および独立公式照合（`G05`–`G07`）を整備するか `UNMEASURED` として進めるかの確定。
+4. 研究者による過年度データ限定搬入（2022参照 / 2023–2025確認、`final_360` 除外）および `K-N5-Blind-QA` 実行の明示承認。
