@@ -1,0 +1,7 @@
+suite,environment,total,passed,failed,not_run,notes
+Codex_Second_Reaudit_II01_to_II11,Mac_Host_Python3.9.6,11,11,0,0,II01-II11すべてPASS
+Codex_Frozen_Cases,Mac_Host_Python3.9.6,29,28,1,0,M11のみM24起因の旧opportunity_id参照AttributeError(旧テスト未改変)
+Codex_M11_Alternative_Cases,Mac_Host_Python3.9.6,3,3,0,0,M11-A/M11-B/M11-CすべてPASS
+Codex_Reaudit_R01_to_R23,Mac_Host_Python3.9.6,23,21,2,0,R22はII09構造化exit=1対応による仕様変更。R23はII05一回公開ロックによる同一ZIP再実行拒否(II08で原子的同時公開PASS)
+Gemini_Host_Full_Unittest,Mac_Host_Python3.9.6,66,66,0,0,データ非依存59件+既存開発テスト7件(実データ保護7件はCodex再監査範囲外として別途扱い)
+VM_v4_v5_Execution,Ubuntu_VM_Python3.12.16,7,0,0,7,実VM操作禁止によりNOT_RUN

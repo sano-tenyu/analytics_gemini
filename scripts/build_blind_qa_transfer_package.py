@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PKG_DIR = ROOT / "blind_qa_transfer_pkg"
-ISO_V4 = ROOT / "blind_qa_transfer_pkg_v4.iso"
+ISO_V5 = ROOT / "blind_qa_transfer_pkg_v5.iso"
 
 ALLOWLIST: list[tuple[str, str, str]] = [
     ("src/g_blind_qa/__init__.py", "code/src/g_blind_qa/__init__.py", "Blind-QA package marker"),
@@ -95,14 +95,14 @@ def _patch_contract_relpath(dst: Path) -> None:
 
 def _write_run_sh(pkg_dir: Path) -> None:
     script = """#!/usr/bin/env bash
-# One-shot verifier for /mnt/qa-iso -> /home/tenyu/blind-qa/pkg_v4 (unique log, preserves v2/v3).
+# One-shot verifier for /mnt/qa-iso -> /home/tenyu/blind-qa/pkg_v5 (unique log, preserves v2/v3/v4).
 set -euo pipefail
 
 ISO_MNT="/mnt/qa-iso"
 BASE_DIR="/home/tenyu/blind-qa"
-PKG_DIR="${BASE_DIR}/pkg_v4"
+PKG_DIR="${BASE_DIR}/pkg_v5"
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)"
-LOG_FILE="${BASE_DIR}/vm_audit_v4_${RUN_ID}.log"
+LOG_FILE="${BASE_DIR}/vm_audit_v5_${RUN_ID}.log"
 
 {
   echo "[1/4] Verifying 16/16 filenames and SHA-256 directly on ${ISO_MNT}..."
@@ -192,15 +192,15 @@ def main() -> int:
 
     _write_run_sh(PKG_DIR)
 
-    if ISO_V4.exists():
-        ISO_V4.unlink()
+    if ISO_V5.exists():
+        ISO_V5.unlink()
     subprocess.run(
-        ["hdiutil", "makehybrid", "-udf", "-udf-volume-name", "BLIND_QA_V4", "-o", str(ISO_V4), str(PKG_DIR)],
+        ["hdiutil", "makehybrid", "-udf", "-udf-volume-name", "BLIND_QA_V5", "-o", str(ISO_V5), str(PKG_DIR)],
         check=True,
     )
-    iso_sha = hashlib.sha256(ISO_V4.read_bytes()).hexdigest()
-    print(f"Built {ISO_V4} (UDF, 16 core files + run.sh + deterministic pkg.tar.gz)")
-    print(f"v4 ISO SHA-256: {iso_sha}")
+    iso_sha = hashlib.sha256(ISO_V5.read_bytes()).hexdigest()
+    print(f"Built {ISO_V5} (UDF, 16 core files + run.sh + deterministic pkg.tar.gz)")
+    print(f"v5 ISO SHA-256: {iso_sha}")
     return 0
 
 
